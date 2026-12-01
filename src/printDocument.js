@@ -1,3 +1,4 @@
+import html2pdf from 'html2pdf.js';
 // Trigger build after final print stylesheet quote fix.
 // Trigger final premium print build.
 // Build trigger: premium worksheet stylesheet syntax corrected.
@@ -474,8 +475,8 @@ export async function buildCoordinationHtml(db,id){
   return '<!doctype html><html><head><meta charset="utf-8"><title>Berita Acara Koordinasi - '+esc(d.nama_paket)+'</title><style>@page{size:A4;margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff;color:#111}body{font-family:Cambria,serif;font-size:11pt;line-height:1.25}.page{width:210mm;height:297mm;margin:0 auto;padding:18mm 16mm 17mm;background:#fff;position:relative;page-break-after:always;break-after:page}.page:last-child{page-break-after:auto;break-after:auto}.title{text-align:center;font-size:12pt;font-weight:bold;margin:0 0 1.5mm}.number{text-align:center;font-size:11pt;margin:0 0 12mm}.body{text-align:justify;text-indent:14mm;margin:0 0 7mm;line-height:1.28}.closing{text-align:justify;text-indent:14mm;margin-top:8mm}.sign{display:flex;justify-content:space-between;align-items:flex-start;gap:18mm;text-align:center;margin:10mm 0 0;break-inside:avoid}.signature-cell{width:50%;min-width:0;font-size:11pt;line-height:1.2}.signature-role{min-height:6mm}.signature-space{width:48mm;height:16mm;margin:0 auto;display:flex;align-items:center;justify-content:center;overflow:hidden}.signature-space img{display:block!important;width:48mm!important;height:14mm!important;max-width:none!important;max-height:none!important;object-fit:contain!important;object-position:center center;margin:0 auto}.small{font-size:10pt}@media screen{body{background:#e8ebef}.page{margin:10mm auto;box-shadow:0 2px 12px #0002}}@media print{body{background:#fff}.page{margin:0;box-shadow:none}}</style></head><body><section class="page"><h1 class="title">BERITA ACARA REVIU E-PURCHASING</h1><div class="number">Nomor: '+esc(number)+'</div><p class="body">'+esc(paragraph)+'</p><p class="closing">Demikian Berita Acara ini dibuat dan merupakan satu kesatuan dan bagian yang tidak terpisahkan dari dokumen pengadaan, untuk selanjutnya dapat dipergunakan sebagaimana mestinya.</p><p style="text-align:center;margin-top:8mm">'+ 'Kotapinang, '+date(meetingDate)+'</p><div class="sign">'+signatureBlock('PPK')+ppbj+'</div></section></body></html>';
   return html;
 }
-export async function openCoordinationPrint(db,id){
-  const w=reservePrintWindow('Menyiapkan berita acara koordinasi...','Izinkan pop-up browser untuk mencetak berita acara koordinasi.');
+export async function openCoordinationPrint(db,id,preopenedWindow=null){
+  const w=preopenedWindow||reservePrintWindow('Menyiapkan berita acara koordinasi...','Izinkan pop-up browser untuk mencetak berita acara koordinasi.');
   try{const html=await buildCoordinationHtml(db,id);w.document.open();w.document.write(html);w.document.close();printDocumentWhenReady(w);}
   catch(error){w.close();throw error;}
 }
@@ -826,8 +827,8 @@ export async function buildReviewHtml(db,id){
   '<section class="page"><h1 class="doc-title">BERITA ACARA REVIU DOKUMEN PERSIAPAN PENGADAAN E-PURCHASING</h1><table class="meta">'+meta+'</table><table class="data-table"><colgroup><col style="width:6%"><col style="width:23%"><col style="width:43%"><col style="width:28%"></colgroup><thead><tr><th>No.</th><th>Tinjauan</th><th>Hasil rekomendasi Pejabat Pengadaan</th><th>Tanggapan</th></tr></thead><tbody>'+rows+'</tbody></table><h3>Rekomendasi Hasil Reviu</h3><p>'+esc(recommendation)+'</p><h3>Catatan</h3><p>'+esc(notes)+'</p></section>'+productWorkPages+fourPartReviewHtml+reviewAttachmentsHtml+'</body></html>';
   return html;
 }
-export async function openReviewPrint(db,id){
-  const w=reservePrintWindow('Menyiapkan berita acara reviu...','Izinkan pop-up browser untuk mencetak berita acara reviu.');
+export async function openReviewPrint(db,id,preopenedWindow=null){
+  const w=preopenedWindow||reservePrintWindow('Menyiapkan berita acara reviu...','Izinkan pop-up browser untuk mencetak berita acara reviu.');
   try{const html=await buildReviewHtml(db,id);w.document.open();w.document.write(html);w.document.close();printDocumentWhenReady(w);}
   catch(error){w.close();throw error;}
 }
@@ -852,11 +853,18 @@ async function printDocumentWhenReady(w) {
           img.addEventListener('load', resolve, { once: true });
           img.addEventListener('error', resolve, { once: true });
         }))),
-        new Promise(resolve => w.setTimeout(resolve, 8000))
+        new Promise(resolve => w.setTimeout(resolve, 10000))
       ]);
-    } catch (_) {}
-    w.focus();
-    w.print();
+      const title=(w.document.title||'Dokumen_PBJ').replace(/[^a-z0-9-_ ]/gi,'').trim().replace(/\\s+/g,'_');
+      const options={margin:0,filename:(title||'Dokumen_PBJ')+'.pdf',image:{type:'jpeg',quality:0.98},html2canvas:{scale:2,useCORS:true,allowTaint:false,backgroundColor:'#ffffff',logging:false},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy']}};
+      const blob=await html2pdf().set(options).from(w.document.body).outputPdf('blob');
+      if(!(blob instanceof Blob)||blob.size<1000)throw new Error('PDF yang dihasilkan kosong atau tidak valid.');
+      const url=URL.createObjectURL(blob);
+      w.location.replace(url);
+    } catch (error) {
+      try{w.document.body.innerHTML='<div style="font:16px Arial;padding:24px;color:#8b2525"><h2>Gagal membuat PDF</h2><p>'+String(error?.message||error)+'</p><p>Silakan coba kembali. Jika file besar, tunggu beberapa saat.</p></div>';}catch{}
+      console.error('PDF generation error',error);
+    }
   };
   if (w.document.readyState === 'complete') run();
   else w.addEventListener('load', run, { once: true });
