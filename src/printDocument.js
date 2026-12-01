@@ -248,6 +248,55 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text"
   .premium-price-summary b{font-size:12pt!important}
   .premium-work-foot{font-size:7pt!important;line-height:1.25!important;padding-top:2mm!important}
 }
+
+/* Provider evidence layout v3: clean alignment, readable catalog screenshots */
+@media print{
+  @page{size:A4 portrait!important;margin:9mm 10mm 10mm!important}
+  .page.premium-work-page{width:190mm!important;height:278mm!important;min-height:278mm!important;max-height:278mm!important;padding:1mm 0!important;overflow:hidden!important}
+  .premium-work-page{gap:3mm!important;line-height:1.22!important;color:#20344b!important}
+  .premium-work-top{border-bottom:1.1mm solid #b99a55!important;padding-bottom:2.2mm!important;margin-bottom:.5mm!important}
+  .premium-work-top h2{font-size:17pt!important}
+  .premium-product-name{font-size:13pt!important}
+  .premium-package-line{font-size:7.6pt!important;padding-bottom:1.8mm!important}
+  .premium-product-layout{grid-template-columns:minmax(0,1fr) 39mm!important;gap:3mm!important}
+  .premium-product-image{min-height:34mm!important;background:#fff!important;border:.25mm solid #d8dee6!important}
+  .premium-product-image img{max-height:40mm!important}
+  .premium-section-title{font-size:8pt!important;color:#29445f!important;border-bottom:.25mm solid #b99a55!important;margin-bottom:1.5mm!important}
+  .premium-facts{gap:1mm 3mm!important}
+  .premium-facts>div{grid-template-columns:27mm 3mm minmax(0,1fr)!important;padding:1.2mm 0!important;border-bottom:.18mm solid #e6e9ed!important}
+  .premium-facts small{font-size:7pt!important}
+  .premium-facts i{font-size:7.2pt!important}
+  .premium-facts b{font-size:7.5pt!important}
+  .premium-product-note{background:#f8f9fb!important;border: .2mm solid #dfe4ea!important;border-left:1mm solid #b99a55!important;border-radius:1.5mm!important;padding:2mm 2.5mm!important}
+  .premium-product-note strong{font-size:7.2pt!important}
+  .premium-product-note p{font-size:7.3pt!important;line-height:1.22!important}
+  .premium-reference-heading{margin-top:.5mm!important}
+  /* one provider per row, with its catalogue evidence enlarged on the right */
+  .premium-provider-grid-wrap{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:2.5mm!important;align-items:stretch!important}
+  .premium-provider{display:grid!important;grid-template-columns:minmax(0,1fr) 46mm!important;grid-template-rows:auto auto auto 1fr auto!important;column-gap:3mm!important;align-items:start!important;width:100%!important;background:#fff!important;border:.25mm solid #d4dbe3!important;border-radius:1.5mm!important;overflow:hidden!important;break-inside:avoid!important;page-break-inside:avoid!important}
+  .premium-provider>header{grid-column:1/-1!important;display:grid!important;grid-template-columns:7mm minmax(0,1fr) auto!important;padding:2mm 2.5mm!important;gap:1.5mm!important;background:#f5f7f9!important;border-bottom:.2mm solid #dce2e8!important}
+  .premium-provider>header span{background:#35536f!important;font-size:7pt!important}
+  .premium-provider>header b{font-size:8.3pt!important}
+  .premium-provider>header strong{font-size:8pt!important;color:#244c3d!important}
+  .premium-provider-grid{grid-column:1!important;grid-row:2!important;display:grid!important;grid-template-columns:minmax(0,1fr)!important;padding:1.5mm 2.5mm!important;gap:0!important}
+  .premium-provider-grid>div{display:grid!important;grid-template-columns:39mm 3mm minmax(0,1fr)!important;gap:0!important;align-items:start!important;padding:1.15mm 0!important;border-bottom:.18mm solid #edf0f3!important}
+  .premium-provider-grid small{font-size:7pt!important;line-height:1.2!important;margin:0!important;color:#687789!important}
+  .premium-provider-grid i{font-style:normal!important;text-align:center!important;font-size:7.2pt!important}
+  .premium-provider-grid b{font-size:7.4pt!important;line-height:1.22!important;font-weight:650!important;overflow-wrap:anywhere!important}
+  .premium-provider-note{grid-column:1!important;grid-row:3!important;margin:0 2.5mm 2mm!important;padding:1.8mm 2mm!important;background:#fbf8ef!important;border-left:.8mm solid #b99a55!important}
+  .premium-provider-note small{font-size:6.7pt!important}
+  .premium-provider-note p{font-size:7pt!important;line-height:1.2!important}
+  .premium-provider-tkdn{grid-column:1!important;grid-row:4!important;font-size:7pt!important;padding:0 2.5mm 1.5mm!important}
+  .premium-provider-photo{grid-column:2!important;grid-row:2/5!important;display:flex!important;align-items:center!important;justify-content:center!important;min-height:0!important;padding:2mm!important;margin:1.5mm 1.5mm 2mm 0!important;background:#fafbfd!important;border:.2mm solid #e0e5eb!important;border-radius:1mm!important}
+  .premium-provider-photo img{display:block!important;width:100%!important;height:58mm!important;max-width:100%!important;max-height:58mm!important;object-fit:contain!important;object-position:center!important}
+  .premium-provider-link{grid-column:1/-1!important;grid-row:5!important;margin:0 2.5mm!important;padding:1.5mm 0 2mm!important;border-top:.2mm solid #e7ebef!important;font-size:6.8pt!important;line-height:1.2!important}
+  .premium-provider-link span{display:inline!important;font-size:6.6pt!important;margin-right:2mm!important}
+  .premium-provider-link a{font-size:6.7pt!important;overflow-wrap:anywhere!important;word-break:break-all!important}
+  .premium-price-summary{margin-top:auto!important;padding:2.5mm 3mm!important;gap:3mm!important;background:#f4f6f8!important;border:.2mm solid #d9dfe6!important;border-left:1mm solid #b99a55!important}
+  .premium-price-summary small{font-size:6.7pt!important}
+  .premium-price-summary b{font-size:10pt!important}
+  .premium-work-foot{font-size:6.5pt!important;padding-top:1mm!important}
+}
 `+
 '</style></head><body>'+
   '<section class="page">'+(letterheadUrl?'<div class="head-image"><img src="'+letterheadUrl+'" alt="Kop surat '+esc(d.nama_opd_snapshot)+'"></div>':'<div class="head-fallback"><b>PEMERINTAH KABUPATEN LABUHANBATU SELATAN</b><br><span class="agency">'+esc(d.nama_opd_snapshot)+'</span><br>'+esc(d.alamat_opd_snapshot)+'</div>')+'<h1 class="letter-title">SURAT PESANAN</h1><div class="letter-no">NOMOR : '+esc(d.nomor_surat||'       /              /             /              /2026')+'</div><div class="letter-meta"><p><span>Lampiran</span><span>:</span><span>1 (Satu) Lembar</span></p><p><span>Perihal</span><span>:</span><span>Permohonan '+esc(d.uraian_belanja||d.nama_paket)+'</span></p></div><div class="address">Kepada Yth :<br>Sdr. Pejabat Pengadaan '+esc(d.nama_opd_snapshot)+'<br>Kabupaten Labuhanbatu Selatan<br>Di_<br>Tempat</div><p>Dengan Hormat,</p><p class="body-copy">Dalam rangka mendukung pelaksanaan kegiatan operasional, kami bermaksud untuk melakukan Permohonan Pengadaan : '+esc(d.uraian_belanja||d.nama_paket)+' melalui belanja '+esc(d.metode_pengadaan||'e-katalog')+'.</p><p class="body-copy">Adapun Permohonan Pengadaan : '+esc(d.uraian_belanja||d.nama_paket)+' ini telah dialokasikan dalam:</p><table class="meta">'+meta+'</table><p class="body-copy">Adapun jenis barang beserta spesifikasi teknis yang dibutuhkan (terlampir)</p><p class="body-copy">Demikian permohonan pesanan ini diperbuat untuk dilaksanakan dan dipenuhi, atas kerjasamanya yang baik kami ucapkan terima kasih.</p><p style="text-align:center;margin-top:4mm">Kotapinang, '+(d.tanggal_surat?new Date(d.tanggal_surat+'T00:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}):'................................')+'</p><div class="sign">'+signatureBlock('PPTK')+''+signatureBlock('PPK')+'</div></section><div id="priority-attachments-anchor"></div>'+priorityImagePagesHtml+
