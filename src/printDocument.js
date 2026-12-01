@@ -568,7 +568,7 @@ export async function buildReviewHtml(db,id){
     ['Nilai HPS',rp(d.nilai_hps)]
   ].map(x=>'<tr><th>'+esc(x[0])+'</th><td class="meta-colon">:</td><td class="meta-value">'+esc(x[1])+'</td></tr>').join('');
   const extra=Array.isArray(r.hasil_reviu)?r.hasil_reviu:[];
-  const recommendation=r.rekomendasi||'Dokumen persiapan pengadaan dapat dilanjutkan sesuai hasil reviu dan pemenuhan ketentuan yang berlaku.';
+  const recommendation=r.rekomendasi||'';
   const notes=r.catatan||'—';
   const evidenceCount=category=>supporting.filter(x=>x.kategori===category).length;
   const categoryStatusLabel=v=>({sesuai:'Sesuai',tidak_sesuai:'Tidak Sesuai',perlu_dilengkapi:'Perlu Dilengkapi',tidak_diperiksa:'Tidak Diperiksa'})[v]||'Belum diperiksa';
@@ -585,7 +585,34 @@ export async function buildReviewHtml(db,id){
   const evidenceReviewText='<ul class="evidence-list">'+evidenceLabels.map(k=>{const found=supporting.filter(x=>x.kategori===k);return '<li><span>'+esc(k.replace(/^Bukti Reviu - /,'').replace(/^Review - /,''))+'</span><strong>'+(found.length?found.length+' file terlampir':'Belum ada lampiran')+'</strong>'+(found.length?'<small>'+found.map(x=>esc(x.nama_file||'Lampiran')).join('; ')+'</small>':'')+'</li>'}).join('')+'</ul>';
   const providerChecksHtml='<table class="provider-check-table"><thead><tr><th>No.</th><th>Hal-hal pemeriksaan</th><th>Catatan / hasil pemeriksaan</th></tr></thead><tbody><tr><td>1</td><td><b>Status Daftar Hitam Penyedia</b></td><td>'+checkText(checks.daftar_hitam,supporting.some(x=>x.kategori==='Bukti Reviu - Daftar Hitam')?'Bukti tangkapan layar pemeriksaan terlampir.':null)+'</td></tr><tr><td>2</td><td><b>Verifikasi data kualifikasi Pelaku Usaha pada SIKaP</b></td><td>'+checkText(checks.sikap,supporting.some(x=>x.kategori==='Bukti Reviu - SIKaP')?'Bukti tangkapan layar verifikasi terlampir.':null)+'</td></tr><tr><td>3</td><td><b>Pendokumentasian</b></td><td>'+checkText(checks.pendokumentasian,supporting.some(x=>x.kategori==='Bukti Reviu - Pendokumentasian')?'Dokumentasi gambar terlampir.':null)+'</td></tr><tr><td>4</td><td><b>Lain-lain</b></td><td>'+checkText(checks.lain_lain)+'</td></tr></tbody></table><p class="small-note">Hasil Daftar Hitam dan verifikasi SIKaP wajib berdasarkan bukti pemeriksaan aktual.</p>';
   const summaryCard=(n,title,body,extra='')=>'<article class="summary-card"><div class="summary-card-head"><span class="summary-number">'+n+'</span><b>'+title+'</b></div><div class="summary-card-body">'+body+(extra?'<p class="summary-guidance">'+extra+'</p>':'')+'</div></article>';
-  const fourPartReviewHtml='<section class="page review-summary-page"><div class="summary-kicker">DOKUMEN HASIL PEMERIKSAAN</div><h2 class="summary-title">RINGKASAN HASIL REVIU</h2><p class="summary-lead">Ikhtisar pemeriksaan yang disusun berdasarkan data paket dan bukti pendukung yang tersedia.</p><div class="summary-identity"><div><span>PAKET PENGADAAN</span><b>'+esc(d.nama_paket||'—')+'</b></div><div><span>PERANGKAT DAERAH</span><b>'+esc(d.nama_opd_snapshot||'—')+'</b></div><div><span>KODE RUP</span><b>'+esc(d.kode_rup||'—')+'</b></div></div><div class="summary-first-card"><div class="summary-section-label">HASIL PEMERIKSAAN</div>'+summaryCard('01','Kesesuaian Produk',productReviewText,'Pastikan jenis, fungsi, spesifikasi, dan kategori katalog menggambarkan barang yang sebenarnya.')+'</div><div class="summary-cards">'+summaryCard('02','Referensi dan Kewajaran Harga',priceReviewText,'Kewajaran harga dinilai berdasarkan pembanding yang relevan dan bukti yang benar-benar tersedia.')+summaryCard('03','Pemeriksaan Penyedia',providerReviewText,'Legalitas, status UMK/non-UMK, daftar hitam, dan kinerja penyedia wajib diverifikasi melalui sumber yang sah.')+summaryCard('04','Bukti dan Dokumen E-Purchasing',evidenceReviewText,'Lampiran merupakan bukti pendukung pemeriksaan, bukan pengganti verifikasi.')+'</div>'+summaryCard('05','Hasil Pemeriksaan Penyedia',providerChecksHtml,'Verifikasi berdasarkan bukti aktual sebelum dokumen ditandatangani.')+'<div class="selected-review-narratives"><div class="summary-section-label">CATATAN PEMERIKSAAN PPBJ</div>'+(selectedNarratives?'<div class="selected-review-notes">'+selectedNarratives+'</div>':'')+'</div><div class="summary-closing"><div class="summary-closing-title">KESIMPULAN REVIU</div><p class="summary-recommendation">'+esc(recommendation)+'</p>'+(notes&&notes!=='—'?'<p class="summary-notes"><b>Catatan:</b> '+esc(notes)+'</p>':'')+'<p class="summary-disclaimer">Kesimpulan ini disusun berdasarkan data yang diinput dan dokumen pendukung yang tersedia. Bagian yang belum memiliki data atau bukti harus dilengkapi dan diverifikasi sebelum berita acara ditetapkan.</p></div><div class="summary-signatures sign">'+signatureBlock('PPK')+ppbjSignature+'</div></section>';
+  const statusLabel=v=>({sesuai:'Sesuai',tidak_sesuai:'Tidak Sesuai',perlu_klarifikasi:'Perlu Klarifikasi',perlu_dilengkapi:'Perlu Dilengkapi',tidak_diperiksa:'Tidak Diperiksa',belum_diperiksa:'Belum Diperiksa'})[String(v||'').toLowerCase()]||'Belum Diperiksa';
+  const isUnresolved=v=>String(v||'').toLowerCase()!=='sesuai';
+  const productCounts={total:goods.length,sesuai:0,tidak:0,belum:0};
+  goods.forEach(g=>{const s=String(g.hasil_kategori||'').toLowerCase();if(s==='sesuai')productCounts.sesuai++;else if(s==='tidak_sesuai')productCounts.tidak++;else productCounts.belum++;});
+  const providerCounts={total:validVendors.length,sesuai:0,tidak:0,belum:0};
+  validVendors.forEach(v=>{const s=String(v.reference_detail?.hasil_kategori_penyedia||'').toLowerCase();if(s==='sesuai')providerCounts.sesuai++;else if(s==='tidak_sesuai')providerCounts.tidak++;else providerCounts.belum++;});
+  const reviewAspects=Array.isArray(checks.items)?checks.items:[];
+  const reviewCounts={total:reviewAspects.length,sesuai:0,tidak:0,belum:0};
+  reviewAspects.forEach(x=>{const s=String(x.status||'').toLowerCase();if(s==='sesuai')reviewCounts.sesuai++;else if(s==='tidak_sesuai')reviewCounts.tidak++;else reviewCounts.belum++;});
+  const findings=[];
+  goods.forEach(g=>{if(isUnresolved(g.hasil_kategori))findings.push({title:'Produk: '+(g.nama_barang||'Belum diberi nama'),status:statusLabel(g.hasil_kategori),note:g.catatan_kategori||g.keterangan||''});});
+  validVendors.forEach(v=>{const x=v.reference_detail||{};if(isUnresolved(x.hasil_kategori_penyedia))findings.push({title:'Penyedia: '+(v.nama_penyedia||'Belum diberi nama'),status:statusLabel(x.hasil_kategori_penyedia),note:x.catatan_kategori_penyedia||''});});
+  reviewAspects.forEach(x=>{if(isUnresolved(x.status))findings.push({title:x.judul||'Aspek pemeriksaan',status:statusLabel(x.status),note:x.catatan||''});});
+  const shortText=(v,max=135)=>{const t=String(v||'').replace(/\s+/g,' ').trim();return t.length>max?t.slice(0,max-1).trim()+'…':t;};
+  const findingHtml=findings.length
+    ?'<ul class="executive-findings">'+findings.slice(0,6).map(x=>'<li><b>'+esc(x.title)+'</b><span>'+esc(x.status)+'</span>'+(x.note?'<p>'+esc(shortText(x.note,105))+'</p>':'')+'</li>').join('')+'</ul>'+(findings.length>6?'<p class="executive-more">+'+(findings.length-6)+' temuan lainnya tercantum pada rincian pemeriksaan.</p>':'')
+    :'<p class="executive-clear">Tidak terdapat temuan yang ditandai perlu tindak lanjut pada data yang diinput. Pastikan seluruh pemeriksaan dan bukti telah diverifikasi.</p>';
+  const reviewStatusCells=reviewAspects.length
+    ?'<div class="executive-aspects">'+reviewAspects.slice(0,4).map(x=>'<div><b>'+esc(x.judul||'Aspek pemeriksaan')+'</b><span>'+esc(statusLabel(x.status))+'</span></div>').join('')+'</div>'
+    :'<p class="executive-muted">Aspek pemeriksaan belum diisi.</p>';
+  const totalEvidence=supporting.length;
+  const hasOutstanding=findings.length>0||goods.length===0||validVendors.length===0||reviewAspects.length===0;
+  const defaultRecommendation=hasOutstanding
+    ?'Masih terdapat aspek yang perlu dilengkapi, diklarifikasi, atau diverifikasi. Tindak lanjuti setiap temuan dan pastikan bukti pendukung tersedia sebelum proses pengadaan dilanjutkan.'
+    :'Berdasarkan data yang dicatat, hasil pemeriksaan dapat menjadi bahan pertimbangan untuk tahapan pengadaan berikutnya setelah seluruh bukti dan persyaratan diverifikasi.';
+  const finalRecommendation=String(recommendation||'').trim()||defaultRecommendation;
+  const summaryMetric=(label,value,detail)=>'<div class="executive-metric"><span>'+label+'</span><b>'+value+'</b><small>'+detail+'</small></div>';
+  const fourPartReviewHtml='<section class="page review-summary-page executive-review-summary"><div class="summary-kicker">DOKUMEN HASIL PEMERIKSAAN · PEJABAT PENGADAAN</div><h2 class="summary-title">RINGKASAN HASIL REVIU</h2><p class="summary-lead">Ringkasan status pemeriksaan berdasarkan data paket dan bukti pendukung yang diinput.</p><div class="summary-identity"><div><span>PAKET PENGADAAN</span><b>'+esc(d.nama_paket||'—')+'</b></div><div><span>PERANGKAT DAERAH</span><b>'+esc(d.nama_opd_snapshot||'—')+'</b></div><div><span>KODE RUP</span><b>'+esc(d.kode_rup||'—')+'</b></div></div><div class="executive-section"><h3>01 · REKAPITULASI PEMERIKSAAN</h3><div class="executive-metrics">'+summaryMetric('Produk',productCounts.total,productCounts.sesuai+' sesuai · '+productCounts.tidak+' tidak sesuai · '+productCounts.belum+' belum tuntas')+summaryMetric('Penyedia',providerCounts.total,providerCounts.sesuai+' sesuai · '+providerCounts.tidak+' tidak sesuai · '+providerCounts.belum+' belum tuntas')+summaryMetric('Aspek reviu',reviewCounts.total,reviewCounts.sesuai+' sesuai · '+reviewCounts.tidak+' tidak sesuai · '+reviewCounts.belum+' belum tuntas')+summaryMetric('Dokumen bukti',totalEvidence,'file/lampiran tercatat')+'</div></div><div class="executive-section"><h3>02 · STATUS ASPEK REVIU</h3>'+reviewStatusCells+'</div><div class="executive-section"><h3>03 · TEMUAN YANG MEMERLUKAN TINDAK LANJUT</h3>'+findingHtml+'</div><div class="executive-conclusion"><h3>04 · KESIMPULAN DAN REKOMENDASI</h3><p>'+esc(finalRecommendation)+'</p>'+(notes&&notes!=='—'?'<p class="executive-note"><b>Catatan PPBJ:</b> '+esc(shortText(notes,260))+'</p>':'')+'<small>Ringkasan ini merupakan ikhtisar data yang diinput. Penetapan hasil akhir tetap berdasarkan pemeriksaan dan verifikasi bukti yang sebenarnya.</small></div><div class="summary-signatures sign">'+signatureBlock('PPK')+ppbjSignature+'</div></section>';
   const reviewImageFiles=supporting.filter(x=>x.signed_url&&(/^image\//i.test(x.mime_type||'')||/\.(jpe?g|png|webp)$/i.test(x.nama_file||'')));
   const reviewAttachmentPages=[];
   reviewImageFiles.forEach((x,i)=>{
@@ -759,7 +786,42 @@ export async function buildReviewHtml(db,id){
   .premium-work-foot{font-size:6.5pt!important;line-height:1.3!important;color:#71808d!important;padding:1.8mm 2.5mm!important;margin:2mm 0 0!important;border:.2mm solid #e2e7eb!important;border-radius:1mm!important;background:#fafbfc!important}
 }
 `+
-'</style></head><body>'+
+'/* Executive review summary: compact A4 overview */
+.executive-review-summary{font-family:"Cambria",serif!important;color:#20364d!important}
+.executive-review-summary .summary-kicker{font-size:7.2pt!important;margin-bottom:1.2mm!important}
+.executive-review-summary .summary-title{font-size:16pt!important;margin-bottom:1mm!important}
+.executive-review-summary .summary-lead{font-size:8.2pt!important;margin-bottom:2mm!important}
+.executive-review-summary .summary-identity{padding:2mm 2.5mm!important;margin-bottom:2.2mm!important;gap:1mm 3mm!important}
+.executive-review-summary .summary-identity span{font-size:6.2pt!important}
+.executive-review-summary .summary-identity b{font-size:8pt!important}
+.executive-section{margin:0 0 2.2mm!important;break-inside:avoid!important;page-break-inside:avoid!important}
+.executive-section h3,.executive-conclusion h3{font:800 8pt Arial,sans-serif!important;letter-spacing:.45px!important;color:#17365d!important;margin:0 0 1.2mm!important;padding:0 0 .8mm!important;border-bottom:.35mm solid #c69b45!important}
+.executive-metrics{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:1.5mm!important}
+.executive-metric{min-width:0!important;padding:1.5mm!important;border:.3mm solid #d6e0ea!important;border-radius:1.5mm!important;background:#f6f8fb!important}
+.executive-metric span{display:block;font:700 6.2pt Arial,sans-serif!important;color:#61758a!important}
+.executive-metric b{display:block;font:800 15pt Arial,sans-serif!important;color:#17365d!important;margin:.4mm 0!important}
+.executive-metric small{display:block;font:6pt Arial,sans-serif!important;line-height:1.15!important;color:#52677d!important}
+.executive-aspects{display:grid!important;grid-template-columns:1fr 1fr!important;gap:1mm 3mm!important}
+.executive-aspects>div{display:flex!important;justify-content:space-between!important;align-items:start!important;gap:2mm!important;padding:1mm 0!important;border-bottom:.2mm solid #e5ebf1!important;font-size:7pt!important}
+.executive-aspects b{font-weight:600!important;color:#293f56!important}
+.executive-aspects span{flex:0 0 auto!important;font:700 6.4pt Arial,sans-serif!important;color:#315b7e!important;white-space:nowrap!important}
+.executive-findings{list-style:none!important;padding:0!important;margin:0!important;display:grid!important;grid-template-columns:1fr 1fr!important;gap:1mm 3mm!important}
+.executive-findings li{min-width:0!important;padding:1mm 1.5mm!important;border-left:.8mm solid #c69b45!important;background:#f8f9fb!important;break-inside:avoid!important}
+.executive-findings li>b{display:inline!important;font-size:6.8pt!important;color:#253d55!important}
+.executive-findings li>span{display:block!important;font:700 6pt Arial,sans-serif!important;color:#8a5b21!important}
+.executive-findings p{font-size:6.1pt!important;line-height:1.15!important;color:#65768a!important;margin:.5mm 0 0!important}
+.executive-more,.executive-muted{font-size:6.5pt!important;color:#66798c!important;margin:.8mm 0 0!important}
+.executive-clear{font-size:7pt!important;line-height:1.25!important;color:#315b4b!important;margin:0!important;padding:1.5mm 2mm!important;background:#f1f7f3!important;border-left:1mm solid #4c8b67!important}
+.executive-conclusion{margin:0!important;padding:2mm 2.5mm!important;border:.35mm solid #cbd8e5!important;border-left:1mm solid #c69b45!important;border-radius:1.5mm!important;background:#f7f9fc!important;break-inside:avoid!important;page-break-inside:avoid!important}
+.executive-conclusion>p{font-size:7.5pt!important;line-height:1.25!important;font-weight:600!important;color:#203b56!important;margin:0!important}
+.executive-conclusion .executive-note{font-size:6.8pt!important;font-weight:400!important;color:#52677b!important;margin-top:1mm!important}
+.executive-conclusion small{display:block;font-size:6pt!important;line-height:1.15!important;color:#77879a!important;margin-top:1mm!important;padding-top:1mm!important;border-top:.2mm solid #dce4ec!important}
+.executive-review-summary .summary-signatures{margin-top:2.5mm!important;column-gap:10mm!important}
+.executive-review-summary .summary-signatures .signature-role{font-size:7pt!important;min-height:5mm!important}
+.executive-review-summary .summary-signatures .signature-cell{font-size:7.5pt!important}
+.executive-review-summary .summary-signatures .signature-space{height:12mm!important}
+@media print{.executive-review-summary{break-after:page!important;page-break-after:always!important}.executive-review-summary .executive-section,.executive-conclusion,.executive-findings li{break-inside:avoid!important;page-break-inside:avoid!important}}
+</style></head><body>'+
   '<section class="page"><h1 class="doc-title">BERITA ACARA REVIU DOKUMEN PERSIAPAN PENGADAAN E-PURCHASING</h1><table class="meta">'+meta+'</table><table class="data-table"><colgroup><col style="width:6%"><col style="width:23%"><col style="width:43%"><col style="width:28%"></colgroup><thead><tr><th>No.</th><th>Tinjauan</th><th>Hasil rekomendasi Pejabat Pengadaan</th><th>Tanggapan</th></tr></thead><tbody>'+rows+'</tbody></table><h3>Rekomendasi Hasil Reviu</h3><p>'+esc(recommendation)+'</p><h3>Catatan</h3><p>'+esc(notes)+'</p></section>'+productWorkPages+fourPartReviewHtml+reviewAttachmentsHtml+'</body></html>';
   return html;
 }
