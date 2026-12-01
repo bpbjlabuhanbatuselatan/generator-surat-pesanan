@@ -1,3 +1,4 @@
+// Premium compact A4 product review worksheet layout; one worksheet per product.
 // Review PDF print layout: product/provider summary is composed in two columns.
 
 import opdStampFallback from './assets/dinas-perpustakaan-stamp.svg';
