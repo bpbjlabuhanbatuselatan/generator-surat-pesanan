@@ -1,3 +1,4 @@
+// Review PDF print layout: product/provider summary is composed in two columns.
 
 import opdStampFallback from './assets/dinas-perpustakaan-stamp.svg';
 async function makeStampTransparent(url){
