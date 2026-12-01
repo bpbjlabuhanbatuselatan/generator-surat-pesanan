@@ -198,6 +198,56 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text"
 .premium-work-foot{font-size:5.9pt!important;line-height:1.2!important;padding-top:1.4mm!important}
 @media print{.premium-work-page{width:188mm!important;height:276mm!important;min-height:276mm!important;max-height:276mm!important;margin:0 auto!important;padding:2mm 1.5mm 1.5mm!important;break-after:page!important;page-break-after:always!important}.premium-provider-grid-wrap{grid-template-columns:repeat(2,minmax(0,1fr))!important}.premium-provider,.premium-facts>div,.premium-provider-grid>div{break-inside:avoid!important;page-break-inside:avoid!important}}
 @media screen{.premium-work-page{width:188mm!important;max-width:188mm!important;margin:8mm auto!important;padding:2mm 1.5mm!important}}
+
+/* Print refinement v2: enlarge worksheet content and use A4 printable area */
+@page{size:A4 portrait!important;margin:9mm 10mm 10mm!important}
+@media print{
+  html,body{width:100%!important;margin:0!important;padding:0!important}
+  .page.premium-work-page{width:190mm!important;height:278mm!important;min-height:278mm!important;max-height:278mm!important;margin:0 auto!important;padding:1mm 0!important;overflow:hidden!important}
+  .premium-work-page{gap:4mm!important;font-size:8.4pt!important;line-height:1.28!important;justify-content:flex-start!important}
+  .premium-work-top{padding-bottom:3mm!important;margin-bottom:1mm!important;border-bottom-width:1.5mm!important}
+  .premium-eyebrow{font-size:7.4pt!important;letter-spacing:1.4px!important}
+  .premium-work-top h2{font-size:18pt!important;line-height:1.12!important;margin:2mm 0!important}
+  .premium-product-index{font-size:8pt!important;padding:2.5mm 4mm!important}
+  .premium-product-name{font-size:14pt!important;line-height:1.18!important;margin:0 0 1mm!important}
+  .premium-package-line{font-size:8pt!important;padding-bottom:2.5mm!important}
+  .premium-product-layout{grid-template-columns:minmax(0,1fr) 42mm!important;gap:4mm!important}
+  .premium-section-title{font-size:8.5pt!important;padding-bottom:1.8mm!important;margin-bottom:2.4mm!important}
+  .premium-facts{gap:2mm 4mm!important}
+  .premium-facts>div{grid-template-columns:minmax(25mm,34mm) 3mm minmax(0,1fr)!important;padding:1.7mm 0!important}
+  .premium-facts small{font-size:7.4pt!important;line-height:1.25!important}
+  .premium-facts i{font-size:7.8pt!important}
+  .premium-facts b{font-size:8.1pt!important;line-height:1.28!important}
+  .premium-product-image{min-height:40mm!important;padding:2.5mm!important}
+  .premium-product-image img{max-height:48mm!important}
+  .premium-product-note{padding:2.5mm 3mm!important;margin:0!important}
+  .premium-product-note strong{font-size:7.6pt!important}
+  .premium-product-note p{font-size:7.8pt!important;line-height:1.28!important;margin:1mm 0 0!important}
+  .premium-reference-heading{font-size:8.5pt!important;margin-top:1mm!important}
+  .premium-reference-heading span{font-size:7pt!important}
+  .premium-provider-grid-wrap{gap:3.5mm!important;align-items:stretch!important}
+  .premium-provider>header{grid-template-columns:8mm minmax(0,1fr) auto!important;padding:2.8mm 3mm!important;gap:2mm!important}
+  .premium-provider>header span{font-size:7.5pt!important;padding:1.4mm 0!important}
+  .premium-provider>header b{font-size:8.8pt!important;line-height:1.2!important}
+  .premium-provider>header strong{font-size:8.4pt!important}
+  .premium-provider-grid{padding:2.5mm 3mm!important}
+  .premium-provider-grid>div{grid-template-columns:minmax(31mm,39mm) 3mm minmax(0,1fr)!important;padding:1.3mm 0!important}
+  .premium-provider-grid small{font-size:7.2pt!important;line-height:1.25!important}
+  .premium-provider-grid i{font-size:7.5pt!important}
+  .premium-provider-grid b{font-size:7.8pt!important;line-height:1.25!important}
+  .premium-provider-note{margin:0 3mm 2mm!important;padding:2mm 2.5mm!important}
+  .premium-provider-note small{font-size:7pt!important}
+  .premium-provider-note p{font-size:7.5pt!important;line-height:1.25!important}
+  .premium-provider-tkdn{font-size:7.2pt!important;padding:0 3mm 2mm!important}
+  .premium-provider-photo{padding:0 3mm 2mm!important}
+  .premium-provider-photo img{max-height:28mm!important;width:auto!important;max-width:100%!important;object-fit:contain!important}
+  .premium-provider-link{margin:0 3mm!important;padding:2mm 0 2.5mm!important;font-size:7pt!important;line-height:1.25!important}
+  .premium-provider-link span{font-size:6.8pt!important}
+  .premium-price-summary{margin-top:auto!important;gap:4mm!important;padding:3.5mm 4mm!important}
+  .premium-price-summary small{font-size:7.2pt!important}
+  .premium-price-summary b{font-size:12pt!important}
+  .premium-work-foot{font-size:7pt!important;line-height:1.25!important;padding-top:2mm!important}
+}
 `+
 '</style></head><body>'+
   '<section class="page">'+(letterheadUrl?'<div class="head-image"><img src="'+letterheadUrl+'" alt="Kop surat '+esc(d.nama_opd_snapshot)+'"></div>':'<div class="head-fallback"><b>PEMERINTAH KABUPATEN LABUHANBATU SELATAN</b><br><span class="agency">'+esc(d.nama_opd_snapshot)+'</span><br>'+esc(d.alamat_opd_snapshot)+'</div>')+'<h1 class="letter-title">SURAT PESANAN</h1><div class="letter-no">NOMOR : '+esc(d.nomor_surat||'       /              /             /              /2026')+'</div><div class="letter-meta"><p><span>Lampiran</span><span>:</span><span>1 (Satu) Lembar</span></p><p><span>Perihal</span><span>:</span><span>Permohonan '+esc(d.uraian_belanja||d.nama_paket)+'</span></p></div><div class="address">Kepada Yth :<br>Sdr. Pejabat Pengadaan '+esc(d.nama_opd_snapshot)+'<br>Kabupaten Labuhanbatu Selatan<br>Di_<br>Tempat</div><p>Dengan Hormat,</p><p class="body-copy">Dalam rangka mendukung pelaksanaan kegiatan operasional, kami bermaksud untuk melakukan Permohonan Pengadaan : '+esc(d.uraian_belanja||d.nama_paket)+' melalui belanja '+esc(d.metode_pengadaan||'e-katalog')+'.</p><p class="body-copy">Adapun Permohonan Pengadaan : '+esc(d.uraian_belanja||d.nama_paket)+' ini telah dialokasikan dalam:</p><table class="meta">'+meta+'</table><p class="body-copy">Adapun jenis barang beserta spesifikasi teknis yang dibutuhkan (terlampir)</p><p class="body-copy">Demikian permohonan pesanan ini diperbuat untuk dilaksanakan dan dipenuhi, atas kerjasamanya yang baik kami ucapkan terima kasih.</p><p style="text-align:center;margin-top:4mm">Kotapinang, '+(d.tanggal_surat?new Date(d.tanggal_surat+'T00:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}):'................................')+'</p><div class="sign">'+signatureBlock('PPTK')+''+signatureBlock('PPK')+'</div></section><div id="priority-attachments-anchor"></div>'+priorityImagePagesHtml+
