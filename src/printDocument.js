@@ -636,6 +636,128 @@ export async function buildReviewHtml(db,id){
 .premium-price-summary b{font-size:8.5pt!important;color:#12345a!important}
 .premium-work-foot{margin:0!important;padding:1.5mm 2mm!important;border:.3mm solid #d5dfeb!important;border-radius:2mm!important;background:#f5f8fc!important;font-size:5.8pt!important;line-height:1.15!important}
 @media print{.premium-work-page{break-after:page!important;page-break-after:always!important}.premium-provider,.premium-product-layout,.premium-product-note,.premium-price-summary{break-inside:avoid!important;page-break-inside:avoid!important}}
+
+/* V5 — targeted CSS for buildReviewHtml worksheet (not the Surat Pesanan print window) */
+@page{size:A4 portrait!important;margin:10mm 11mm 11mm!important}
+@media print{
+  .page.premium-work-page{
+    box-sizing:border-box!important;width:188mm!important;min-height:276mm!important;height:auto!important;max-height:none!important;
+    margin:0 auto!important;padding:0!important;overflow:visible!important;background:#fff!important;color:#24384d!important;
+    display:flex!important;flex-direction:column!important;gap:0!important;
+    break-after:page!important;page-break-after:always!important
+  }
+  .premium-work-page>*{box-sizing:border-box!important;max-width:100%!important}
+  .premium-work-top{
+    display:flex!important;justify-content:space-between!important;align-items:flex-end!important;gap:4mm!important;
+    padding:0 0 2.5mm!important;margin:0 0 3mm!important;border-bottom:1mm solid #c4a15b!important
+  }
+  .premium-work-top>div:first-child{min-width:0!important}
+  .premium-eyebrow{font-size:7pt!important;letter-spacing:1.1px!important;color:#7c8792!important}
+  .premium-work-top h2{font-size:16pt!important;line-height:1.12!important;letter-spacing:0!important;color:#203b55!important;margin:1.2mm 0 0!important}
+  .premium-product-index{
+    display:flex!important;align-items:center!important;gap:1.5mm!important;flex:0 0 auto!important;
+    background:transparent!important;color:#9a793f!important;border:0!important;border-radius:0!important;
+    padding:0 0 .6mm!important;margin:0!important;box-shadow:none!important;font-size:7pt!important;
+    font-weight:750!important;letter-spacing:.7px!important;white-space:nowrap!important
+  }
+  .premium-product-index:before{content:"";display:block;width:3mm;height:.7mm;background:#c4a15b!important}
+  .premium-product-name{font-size:13pt!important;line-height:1.22!important;color:#263f58!important;margin:0 0 1.2mm!important}
+  .premium-package-line{
+    display:grid!important;grid-template-columns:1fr 1fr!important;gap:4mm!important;
+    font-size:7.4pt!important;line-height:1.3!important;padding:0 0 2mm!important;margin:0 0 3mm!important;
+    border-bottom:.2mm solid #e2e6ea!important
+  }
+  .premium-package-line span{min-width:0!important;overflow-wrap:anywhere!important}
+  .premium-package-line span:last-child{text-align:right!important}
+  .premium-product-layout{
+    display:grid!important;grid-template-columns:minmax(0,1fr) 43mm!important;gap:4mm!important;
+    align-items:stretch!important;padding:2.5mm!important;margin:0 0 3mm!important;
+    border:.25mm solid #dce2e8!important;border-radius:2mm!important;background:#fff!important
+  }
+  .premium-section-title{
+    display:flex!important;align-items:baseline!important;justify-content:space-between!important;
+    font-size:8pt!important;line-height:1.25!important;letter-spacing:.35px!important;color:#344e67!important;
+    padding:0 0 1.5mm!important;margin:0 0 1.6mm!important;border-bottom:.25mm solid #c4a15b!important
+  }
+  .premium-facts{display:grid!important;grid-template-columns:1fr 1fr!important;gap:0 4mm!important}
+  .premium-facts>div{
+    display:grid!important;grid-template-columns:26mm 3mm minmax(0,1fr)!important;align-items:start!important;
+    gap:0!important;min-width:0!important;padding:1.5mm 0!important;border-bottom:.18mm solid #e9ecef!important
+  }
+  .premium-facts small{font-size:6.8pt!important;line-height:1.3!important;color:#73808c!important;margin:0!important}
+  .premium-facts i{font-style:normal!important;text-align:center!important;color:#8a949e!important;font-size:7pt!important;line-height:1.3!important}
+  .premium-facts b{font-size:7.2pt!important;line-height:1.3!important;color:#26394d!important;font-weight:650!important;overflow-wrap:anywhere!important}
+  .premium-product-image{min-height:38mm!important;padding:2mm!important;background:#fff!important;border:.25mm solid #e0e5e9!important;border-radius:1.5mm!important}
+  .premium-product-image img{max-width:100%!important;max-height:44mm!important;object-fit:contain!important}
+  .premium-product-note{
+    display:grid!important;grid-template-columns:39mm minmax(0,1fr)!important;align-items:start!important;gap:3mm!important;
+    margin:0 0 3mm!important;padding:2.5mm 3mm!important;background:#faf9f5!important;
+    border:.2mm solid #e8e3d8!important;border-left:1mm solid #c4a15b!important;border-radius:1.2mm!important
+  }
+  .premium-product-note strong{font-size:7pt!important;line-height:1.3!important;color:#526477!important}
+  .premium-product-note p{font-size:7.2pt!important;line-height:1.35!important;margin:0!important;color:#34465a!important;overflow-wrap:anywhere!important}
+  .premium-reference-heading{margin:0 0 2mm!important;padding:0 0 1.5mm!important}
+  .premium-reference-heading span{font-size:6.8pt!important;color:#7a8793!important}
+  .premium-provider-grid-wrap{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:3mm!important;width:100%!important;margin:0!important;align-items:stretch!important}
+  .premium-provider{
+    display:grid!important;grid-template-columns:minmax(0,1fr) 48mm!important;grid-template-rows:auto auto auto auto!important;
+    width:100%!important;min-width:0!important;margin:0!important;border:.25mm solid #d9e0e6!important;
+    border-radius:1.5mm!important;background:#fff!important;overflow:hidden!important;
+    break-inside:avoid!important;page-break-inside:avoid!important
+  }
+  .premium-provider>header{
+    grid-column:1/-1!important;grid-row:1!important;display:grid!important;
+    grid-template-columns:7mm minmax(0,1fr) auto!important;align-items:center!important;gap:2mm!important;
+    padding:2.2mm 3mm!important;background:#f7f8f9!important;border-bottom:.2mm solid #e4e8ec!important
+  }
+  .premium-provider>header span{background:#8794a0!important;color:#fff!important;border-radius:.7mm!important;font-size:7pt!important;padding:1.1mm 0!important}
+  .premium-provider>header b{font-size:8.5pt!important;line-height:1.25!important;color:#2b435b!important}
+  .premium-provider>header strong{font-size:8pt!important;line-height:1.2!important;color:#315b49!important;background:#eef4ef!important;padding:1.2mm 2mm!important;border-radius:1mm!important;white-space:nowrap!important}
+  .premium-provider-grid{
+    grid-column:1!important;grid-row:2!important;display:grid!important;grid-template-columns:1fr!important;
+    gap:0!important;padding:1.8mm 3mm 1mm!important;margin:0!important;min-width:0!important
+  }
+  .premium-provider-grid>div{
+    display:grid!important;grid-template-columns:38mm 3mm minmax(0,1fr)!important;gap:0!important;
+    align-items:start!important;min-width:0!important;padding:1.45mm 0!important;border-bottom:.18mm solid #edf0f2!important
+  }
+  .premium-provider-grid small{font-size:6.8pt!important;line-height:1.3!important;color:#74818d!important;margin:0!important}
+  .premium-provider-grid i{font-style:normal!important;text-align:center!important;font-size:7pt!important;line-height:1.3!important;color:#8a949e!important}
+  .premium-provider-grid b{font-size:7.2pt!important;line-height:1.3!important;color:#26394d!important;font-weight:650!important;overflow-wrap:anywhere!important}
+  .premium-provider-note{
+    grid-column:1!important;grid-row:3!important;margin:1.5mm 3mm 2mm!important;padding:2mm 2.5mm!important;
+    background:#fbf9f3!important;border-left:.8mm solid #c4a15b!important;border-radius:0 1mm 1mm 0!important
+  }
+  .premium-provider-note small{font-size:6.7pt!important;line-height:1.25!important;color:#6f7c88!important;margin:0 0 1mm!important}
+  .premium-provider-note p{font-size:7pt!important;line-height:1.3!important;color:#35475a!important;margin:0!important;overflow-wrap:anywhere!important}
+  .premium-provider-tkdn{grid-column:1!important;grid-row:4!important;font-size:6.8pt!important;padding:0 3mm 2mm!important}
+  .premium-provider-photo{
+    grid-column:2!important;grid-row:2/5!important;display:flex!important;align-items:center!important;justify-content:center!important;
+    min-width:0!important;min-height:0!important;padding:2mm!important;margin:2mm 2mm 2mm 0!important;
+    border:.2mm solid #e2e6ea!important;border-radius:1mm!important;background:#fbfcfd!important
+  }
+  .premium-provider-photo img{
+    display:block!important;width:100%!important;height:68mm!important;max-width:100%!important;max-height:68mm!important;
+    object-fit:contain!important;object-position:center center!important
+  }
+  .premium-provider-link{
+    grid-column:1/-1!important;grid-row:5!important;display:flex!important;flex-wrap:wrap!important;
+    align-items:baseline!important;gap:1.5mm!important;margin:0 3mm!important;padding:1.8mm 0 2.2mm!important;
+    border-top:.2mm solid #e7eaed!important;font-size:6.8pt!important;line-height:1.3!important;overflow-wrap:anywhere!important
+  }
+  .premium-provider-link span{display:inline!important;margin:0!important;font-size:6.7pt!important;color:#77838e!important;white-space:nowrap!important}
+  .premium-provider-link a{display:inline!important;margin:0!important;font-size:6.7pt!important;color:#315f91!important;overflow-wrap:anywhere!important;word-break:break-all!important}
+  .premium-price-summary{
+    display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:3mm!important;
+    margin:4mm 0 0!important;padding:2.8mm 3mm!important;background:#f7f8f9!important;
+    border:.2mm solid #dfe4e8!important;border-left:1mm solid #c4a15b!important;border-radius:1mm!important
+  }
+  .premium-price-summary>div{min-width:0!important;padding:0 2mm!important;border-right:.2mm solid #d9dfe4!important}
+  .premium-price-summary>div:last-child{border:0!important}
+  .premium-price-summary small{font-size:6.5pt!important;line-height:1.25!important;color:#74818c!important}
+  .premium-price-summary b{font-size:9.5pt!important;line-height:1.2!important;color:#2b4863!important;margin-top:.8mm!important}
+  .premium-work-foot{font-size:6.5pt!important;line-height:1.3!important;color:#71808d!important;padding:1.8mm 2.5mm!important;margin:2mm 0 0!important;border:.2mm solid #e2e7eb!important;border-radius:1mm!important;background:#fafbfc!important}
+}
 `+
 '</style></head><body>'+
   '<section class="page"><h1 class="doc-title">BERITA ACARA REVIU DOKUMEN PERSIAPAN PENGADAAN E-PURCHASING</h1><table class="meta">'+meta+'</table><table class="data-table"><colgroup><col style="width:6%"><col style="width:23%"><col style="width:43%"><col style="width:28%"></colgroup><thead><tr><th>No.</th><th>Tinjauan</th><th>Hasil rekomendasi Pejabat Pengadaan</th><th>Tanggapan</th></tr></thead><tbody>'+rows+'</tbody></table><h3>Rekomendasi Hasil Reviu</h3><p>'+esc(recommendation)+'</p><h3>Catatan</h3><p>'+esc(notes)+'</p></section>'+productWorkPages+fourPartReviewHtml+reviewAttachmentsHtml+'</body></html>';
