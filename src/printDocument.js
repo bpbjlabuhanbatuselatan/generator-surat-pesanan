@@ -265,7 +265,7 @@ export async function buildReviewHtml(db,id){
     ['Nilai HPS',rp(d.nilai_hps)]
   ].map(x=>'<tr><th>'+esc(x[0])+'</th><td class="meta-colon">:</td><td class="meta-value">'+esc(x[1])+'</td></tr>').join('');
   const extra=Array.isArray(r.hasil_reviu)?r.hasil_reviu:[];
-  const recommendation=r.rekomendasi||'Dokumen persiapan pengadaan dapat dilanjutkan sesuai hasil reviu dan pemenuhan ketentuan yang berlaku.';
+  const recommendation=r.rekomendasi||'';
   const notes=r.catatan||'—';
   const evidenceCount=category=>supporting.filter(x=>x.kategori===category).length;
   const categoryStatusLabel=v=>({sesuai:'Sesuai',tidak_sesuai:'Tidak Sesuai',perlu_dilengkapi:'Perlu Dilengkapi',tidak_diperiksa:'Tidak Diperiksa'})[v]||'Belum diperiksa';
