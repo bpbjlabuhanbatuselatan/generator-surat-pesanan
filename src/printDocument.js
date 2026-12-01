@@ -787,7 +787,7 @@ export async function buildReviewHtml(db,id){
   .premium-work-foot{font-size:6.5pt!important;line-height:1.3!important;color:#71808d!important;padding:1.8mm 2.5mm!important;margin:2mm 0 0!important;border:.2mm solid #e2e7eb!important;border-radius:1mm!important;background:#fafbfc!important}
 }
 `+
-'/* Executive review summary: compact A4 overview */
+`/* Executive review summary: compact A4 overview */
 .executive-review-summary{font-family:"Cambria",serif!important;color:#20364d!important}
 .executive-review-summary .summary-kicker{font-size:7.2pt!important;margin-bottom:1.2mm!important}
 .executive-review-summary .summary-title{font-size:16pt!important;margin-bottom:1mm!important}
