@@ -297,6 +297,141 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text"
   .premium-price-summary b{font-size:10pt!important}
   .premium-work-foot{font-size:6.5pt!important;padding-top:1mm!important}
 }
+
+/* Final editorial print polish: quiet product marker, aligned details, separated sections */
+@media print{
+  @page{size:A4 portrait!important;margin:9mm 10mm 10mm!important}
+  .page.premium-work-page{
+    width:190mm!important;min-height:278mm!important;height:auto!important;max-height:none!important;
+    margin:0 auto!important;padding:1mm 0!important;overflow:visible!important;
+    display:block!important;break-inside:auto!important;page-break-inside:auto!important;
+    break-after:page!important;page-break-after:always!important;
+    -webkit-print-color-adjust:exact!important;print-color-adjust:exact!important
+  }
+  .premium-work-page>*{box-sizing:border-box!important;max-width:100%!important}
+  .premium-work-page>*+*{margin-top:3.2mm!important}
+  .premium-work-top{
+    display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:end!important;
+    gap:4mm!important;padding:0 0 2.4mm!important;margin:0!important;
+    border-bottom:1mm solid #c3a15c!important;min-width:0!important
+  }
+  .premium-work-top>div:first-child{min-width:0!important}
+  .premium-eyebrow{font-size:6.7pt!important;letter-spacing:1.15px!important;color:#778394!important}
+  .premium-work-top h2{
+    display:block!important;font-size:15pt!important;line-height:1.12!important;letter-spacing:-.15px!important;
+    color:#1d354e!important;margin:1.4mm 0 0!important;white-space:normal!important;overflow-wrap:normal!important
+  }
+  .premium-product-index{
+    display:inline-flex!important;align-items:center!important;justify-content:flex-end!important;
+    align-self:end!important;white-space:nowrap!important;background:transparent!important;color:#9a793e!important;
+    border:0!important;border-radius:0!important;box-shadow:none!important;padding:0 0 .5mm 2mm!important;
+    margin:0!important;font-size:6.6pt!important;font-weight:750!important;letter-spacing:.8px!important
+  }
+  .premium-product-index:before{content:"";display:inline-block;width:2.8mm;height:.7mm;background:#c3a15c;margin-right:1.5mm}
+  .premium-product-name{font-size:12pt!important;line-height:1.22!important;color:#203b58!important;margin:0!important}
+  .premium-package-line{
+    display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:4mm!important;
+    font-size:7.3pt!important;line-height:1.25!important;padding:0 0 2mm!important;margin:0!important;
+    border-bottom:.2mm solid #dfe4ea!important
+  }
+  .premium-package-line span{min-width:0!important;overflow-wrap:anywhere!important}
+  .premium-package-line span:last-child{text-align:right!important}
+  .premium-product-layout{
+    display:grid!important;grid-template-columns:minmax(0,1fr) 42mm!important;gap:4mm!important;
+    align-items:stretch!important;margin-top:3.2mm!important
+  }
+  .premium-product-data{min-width:0!important}
+  .premium-section-title{
+    display:flex!important;align-items:baseline!important;justify-content:space-between!important;
+    font-size:7.7pt!important;line-height:1.2!important;letter-spacing:.45px!important;
+    margin:0 0 1.8mm!important;padding:0 0 1.2mm!important;color:#304c68!important;
+    border-bottom:.25mm solid #c3a15c!important
+  }
+  .premium-facts{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:0 4mm!important}
+  .premium-facts>div{
+    display:grid!important;grid-template-columns:25mm 3mm minmax(0,1fr)!important;align-items:start!important;
+    gap:0!important;min-width:0!important;padding:1.35mm 0!important;border-bottom:.18mm solid #e8ebef!important
+  }
+  .premium-facts small{font-size:6.6pt!important;line-height:1.24!important;margin:0!important;color:#6e7d8d!important}
+  .premium-facts i{font-size:6.8pt!important;line-height:1.24!important;font-style:normal!important;text-align:center!important;color:#8a96a3!important}
+  .premium-facts b{font-size:7pt!important;line-height:1.25!important;font-weight:650!important;min-width:0!important;overflow-wrap:anywhere!important}
+  .premium-product-image{
+    min-height:35mm!important;padding:2mm!important;background:#fff!important;border:.25mm solid #dce2e8!important;
+    border-radius:1.5mm!important;display:flex!important;align-items:center!important;justify-content:center!important
+  }
+  .premium-product-image img{display:block!important;max-width:100%!important;max-height:40mm!important;object-fit:contain!important}
+  .premium-product-note{
+    margin:3mm 0 0!important;padding:2.2mm 2.8mm!important;background:#faf9f5!important;
+    border:.2mm solid #e5e2d8!important;border-left:1mm solid #c3a15c!important;border-radius:1.2mm!important
+  }
+  .premium-product-note strong{font-size:6.8pt!important;line-height:1.2!important;letter-spacing:.3px!important;color:#566679!important}
+  .premium-product-note p{font-size:7pt!important;line-height:1.3!important;margin:1mm 0 0!important;overflow-wrap:anywhere!important}
+  .premium-reference-heading{margin:3.4mm 0 1.8mm!important;padding:0 0 1.2mm!important}
+  .premium-reference-heading span{font-size:6.6pt!important;color:#7d8793!important}
+  .premium-provider-grid-wrap{
+    display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:3mm!important;
+    align-items:stretch!important;width:100%!important;margin:0!important
+  }
+  .premium-provider{
+    display:grid!important;grid-template-columns:minmax(0,1fr) 65mm!important;
+    grid-template-rows:auto auto auto auto!important;column-gap:3mm!important;align-items:start!important;
+    width:100%!important;min-width:0!important;margin:0!important;background:#fff!important;
+    border:.25mm solid #d8dfe6!important;border-radius:1.4mm!important;overflow:hidden!important;
+    break-inside:avoid!important;page-break-inside:avoid!important
+  }
+  .premium-provider>header{
+    grid-column:1/-1!important;display:grid!important;grid-template-columns:6mm minmax(0,1fr) auto!important;
+    align-items:center!important;gap:2mm!important;padding:2mm 2.7mm!important;
+    background:#f6f7f8!important;border-bottom:.2mm solid #e0e5ea!important
+  }
+  .premium-provider>header span{font-size:6.7pt!important;color:#fff!important;background:#7e8b98!important;border-radius:.6mm!important;padding:1mm 0!important}
+  .premium-provider>header b{font-size:8.2pt!important;line-height:1.2!important;color:#263e56!important}
+  .premium-provider>header strong{font-size:8pt!important;color:#315a48!important;white-space:nowrap!important}
+  .premium-provider-grid{
+    grid-column:1!important;grid-row:2!important;display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+    gap:0!important;padding:1.4mm 2.7mm 1mm!important;margin:0!important;min-width:0!important
+  }
+  .premium-provider-grid>div{
+    display:grid!important;grid-template-columns:37mm 3mm minmax(0,1fr)!important;
+    gap:0!important;align-items:start!important;min-width:0!important;padding:1.4mm 0!important;
+    border-bottom:.18mm solid #edf0f2!important
+  }
+  .premium-provider-grid small{font-size:6.7pt!important;line-height:1.25!important;margin:0!important;color:#6f7d8b!important}
+  .premium-provider-grid i{display:block!important;font-style:normal!important;text-align:center!important;font-size:6.8pt!important;color:#89939d!important;line-height:1.25!important}
+  .premium-provider-grid b{display:block!important;font-size:7pt!important;line-height:1.28!important;font-weight:650!important;min-width:0!important;overflow-wrap:anywhere!important}
+  .premium-provider-note{
+    grid-column:1!important;grid-row:3!important;margin:1.5mm 2.7mm 2mm!important;padding:1.8mm 2.2mm!important;
+    background:#faf9f5!important;border-left:.8mm solid #c3a15c!important;border-radius:0 1mm 1mm 0!important
+  }
+  .premium-provider-note small{font-size:6.5pt!important;line-height:1.2!important;margin:0 0 .8mm!important;color:#6c7783!important}
+  .premium-provider-note p{font-size:6.8pt!important;line-height:1.28!important;margin:0!important;overflow-wrap:anywhere!important}
+  .premium-provider-tkdn{grid-column:1!important;grid-row:4!important;font-size:6.8pt!important;padding:0 2.7mm 2mm!important;margin:0!important}
+  .premium-provider-photo{
+    grid-column:2!important;grid-row:2/5!important;display:flex!important;align-items:flex-start!important;
+    justify-content:center!important;width:auto!important;min-width:0!important;min-height:0!important;
+    padding:2mm!important;margin:2mm 2mm 2mm 0!important;background:#fbfcfd!important;
+    border:.2mm solid #e4e8ed!important;border-radius:1mm!important;overflow:hidden!important
+  }
+  .premium-provider-photo img{
+    display:block!important;width:100%!important;height:64mm!important;max-width:100%!important;max-height:none!important;
+    object-fit:cover!important;object-position:top center!important;border:0!important
+  }
+  .premium-provider-link{
+    grid-column:1/-1!important;grid-row:5!important;display:flex!important;align-items:baseline!important;
+    flex-wrap:wrap!important;gap:1.5mm!important;margin:0 2.7mm!important;padding:1.8mm 0 2.2mm!important;
+    border-top:.2mm solid #e8ebef!important;font-size:6.7pt!important;line-height:1.25!important;overflow-wrap:anywhere!important
+  }
+  .premium-provider-link span{display:inline-block!important;font-size:6.5pt!important;color:#7a8591!important;margin:0!important;white-space:nowrap!important}
+  .premium-provider-link a{display:inline!important;font-size:6.6pt!important;color:#315f91!important;overflow-wrap:anywhere!important;word-break:break-all!important}
+  .premium-price-summary{
+    display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:3mm!important;
+    margin:3.5mm 0 0!important;padding:2.8mm 3.2mm!important;background:#f6f7f8!important;
+    border:.2mm solid #dfe4e9!important;border-left:1mm solid #c3a15c!important;border-radius:1mm!important
+  }
+  .premium-price-summary small{font-size:6.5pt!important;line-height:1.2!important;color:#73808d!important}
+  .premium-price-summary b{font-size:9.5pt!important;line-height:1.2!important;color:#2e4b68!important;margin-top:.8mm!important}
+  .premium-work-foot{font-size:6.3pt!important;line-height:1.25!important;color:#74808c!important;padding-top:1.5mm!important;margin-top:2mm!important}
+}
 `+
 '</style></head><body>'+
   '<section class="page">'+(letterheadUrl?'<div class="head-image"><img src="'+letterheadUrl+'" alt="Kop surat '+esc(d.nama_opd_snapshot)+'"></div>':'<div class="head-fallback"><b>PEMERINTAH KABUPATEN LABUHANBATU SELATAN</b><br><span class="agency">'+esc(d.nama_opd_snapshot)+'</span><br>'+esc(d.alamat_opd_snapshot)+'</div>')+'<h1 class="letter-title">SURAT PESANAN</h1><div class="letter-no">NOMOR : '+esc(d.nomor_surat||'       /              /             /              /2026')+'</div><div class="letter-meta"><p><span>Lampiran</span><span>:</span><span>1 (Satu) Lembar</span></p><p><span>Perihal</span><span>:</span><span>Permohonan '+esc(d.uraian_belanja||d.nama_paket)+'</span></p></div><div class="address">Kepada Yth :<br>Sdr. Pejabat Pengadaan '+esc(d.nama_opd_snapshot)+'<br>Kabupaten Labuhanbatu Selatan<br>Di_<br>Tempat</div><p>Dengan Hormat,</p><p class="body-copy">Dalam rangka mendukung pelaksanaan kegiatan operasional, kami bermaksud untuk melakukan Permohonan Pengadaan : '+esc(d.uraian_belanja||d.nama_paket)+' melalui belanja '+esc(d.metode_pengadaan||'e-katalog')+'.</p><p class="body-copy">Adapun Permohonan Pengadaan : '+esc(d.uraian_belanja||d.nama_paket)+' ini telah dialokasikan dalam:</p><table class="meta">'+meta+'</table><p class="body-copy">Adapun jenis barang beserta spesifikasi teknis yang dibutuhkan (terlampir)</p><p class="body-copy">Demikian permohonan pesanan ini diperbuat untuk dilaksanakan dan dipenuhi, atas kerjasamanya yang baik kami ucapkan terima kasih.</p><p style="text-align:center;margin-top:4mm">Kotapinang, '+(d.tanggal_surat?new Date(d.tanggal_surat+'T00:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}):'................................')+'</p><div class="sign">'+signatureBlock('PPTK')+''+signatureBlock('PPK')+'</div></section><div id="priority-attachments-anchor"></div>'+priorityImagePagesHtml+
