@@ -1,10 +1,10 @@
-const HTML2PDF_URLS = [
-  'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.3/html2pdf.bundle.min.js',
-  'https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.3/dist/html2pdf.bundle.min.js'
+const HTML2CANVAS_URLS = [
+  'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
+  'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js'
 ];
-const PDFLIB_URLS = [
-  'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js',
-  'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js'
+const JSPDF_URLS = [
+  'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
+  'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js'
 ];
 
 function showStatus(win, title, detail) {
@@ -219,14 +219,14 @@ export async function renderDocumentPdf(win, sourceHtml) {
       }`;
     doc.head.appendChild(printOverride);
 
-    showStatus(win, 'Memuat mesin pembuat PDF...', 'Menyiapkan render halaman A4 satu per satu agar tidak menghasilkan halaman kosong.');
-    await loadScript(doc, HTML2PDF_URLS, 'Mesin pembuat PDF');
-    await loadScript(doc, PDFLIB_URLS, 'Pustaka penggabung PDF');
+    showStatus(win, 'Memuat mesin pembuat PDF...', 'Menyiapkan HTML Canvas dan jsPDF di dalam halaman dokumen.');
+    await loadScript(doc, HTML2CANVAS_URLS, 'Mesin HTML Canvas');
+    await loadScript(doc, JSPDF_URLS, 'Mesin PDF');
 
-    const html2pdf = frameWindow.html2pdf;
-    const PDFDocument = frameWindow.PDFLib?.PDFDocument;
-    if (typeof html2pdf !== 'function' || !PDFDocument) {
-      throw new Error('Mesin PDF berhasil dimuat sebagian, tetapi tidak dapat dijalankan.');
+    const html2canvas = frameWindow.html2canvas;
+    const JsPDF = frameWindow.jspdf?.jsPDF || frameWindow.jsPDF;
+    if (typeof html2canvas !== 'function' || typeof JsPDF !== 'function') {
+      throw new Error('Mesin HTML Canvas atau jsPDF tidak berhasil diinisialisasi.');
     }
 
     const pages = Array.from(doc.body.querySelectorAll('.page'))
@@ -245,27 +245,30 @@ export async function renderDocumentPdf(win, sourceHtml) {
       throw new Error('Ada isi dokumen di luar susunan halaman A4. Cetak dibatalkan agar tidak ada isi yang hilang.');
     }
 
-    const mergedPdf = await PDFDocument.create();
-    const title = (doc.title || 'Dokumen_PBJ').replace(/[^a-z0-9-_ ]/gi, '').trim().replace(/\s+/g, '_');
-    mergedPdf.setTitle(title || 'Dokumen_PBJ');
-    mergedPdf.setSubject('Dokumen Pengadaan Barang/Jasa');
+    const title = (doc.title || 'Dokumen_PBJ').replace(/[^a-z0-9-_ ]/gi, '').trim().replace(/\\s+/g, '_');
+    const pdf = new JsPDF({
+      unit: 'mm',
+      format: 'a4',
+      orientation: 'portrait',
+      compress: true,
+      putOnlyUsedFonts: true
+    });
+    pdf.setProperties({
+      title: title || 'Dokumen_PBJ',
+      subject: 'Dokumen Pengadaan Barang/Jasa',
+      creator: 'Generator Dokumen PBJ'
+    });
 
-    const options = {
-      margin: 0,
-      image: { type: 'jpeg', quality: 0.98 },
-      html2canvas: {
-        scale: 2,
-        useCORS: true,
-        allowTaint: false,
-        backgroundColor: '#ffffff',
-        logging: false,
-        windowWidth: 794,
-        windowHeight: 1123,
-        scrollX: 0,
-        scrollY: 0
-      },
-      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait', compress: true },
-      pagebreak: { mode: [] }
+    const canvasOptions = {
+      scale: 2,
+      useCORS: true,
+      allowTaint: false,
+      backgroundColor: '#ffffff',
+      logging: false,
+      windowWidth: 794,
+      windowHeight: 1123,
+      scrollX: 0,
+      scrollY: 0
     };
 
     let pagesAdded = 0;
@@ -274,75 +277,92 @@ export async function renderDocumentPdf(win, sourceHtml) {
       showStatus(
         win,
         'Menyusun halaman ' + (index + 1) + ' dari ' + pages.length + '...',
-        'Setiap halaman dirender terpisah untuk mencegah PDF kosong atau terpotong.'
+        'Halaman dirender langsung menjadi gambar A4 lalu disusun ke PDF.'
       );
 
       const page = pages[index];
       const mounted = mountPageAtTop(doc, page);
       try {
-        await waitForImages(page, frameWindow);
-        const worker = html2pdf().set(options).from(mounted.target).toCanvas();
-        const canvas = await worker.get('canvas');
+        await waitForImages(mounted.target, frameWindow);
+        const canvas = await html2canvas(mounted.target, canvasOptions);
 
         if (!canvasHasVisibleContent(canvas)) {
           throw new Error('Halaman ' + (index + 1) + ' terdeteksi kosong. PDF dihentikan agar hasil kosong tidak diberikan.');
         }
 
-        const partBlob = await worker.toPdf().outputPdf('blob');
+        // Make A4 pages directly from canvas images. This avoids converting
+        // intermediary PDFs back through PDFDocument.load (which can reject
+        // browser/iframe-produced bytes as NaN in some mobile runtimes).
+        const a4SliceHeight = Math.max(1, Math.round(canvas.width * 297 / 210));
+        const totalSlices = Math.ceil(canvas.height / a4SliceHeight);
+        const context = canvas.getContext('2d');
+        if (!context) throw new Error('Kanvas halaman ' + (index + 1) + ' tidak dapat dibaca.');
 
-        // The PDF library runs inside the render iframe. A Blob created in
-        // that iframe belongs to another JavaScript realm, so instanceof
-        // Blob in the parent page can reject valid cross-frame Blob objects.
-        if (!partBlob ||
-            typeof partBlob.size !== 'number' ||
-            typeof partBlob.arrayBuffer !== 'function') {
-          const type = partBlob && typeof partBlob.type === 'string' ? partBlob.type : 'unknown';
-          const constructorName = partBlob?.constructor?.name || typeof partBlob;
-          throw new Error(
-            'Mesin PDF tidak menghasilkan data Blob yang valid pada halaman ' +
-            (index + 1) + ' (tipe: ' + type + ', objek: ' + constructorName + ').'
-          );
-        }
-        if (partBlob.size < 1000) {
-          throw new Error(
-            'Ukuran PDF halaman ' + (index + 1) + ' terlalu kecil (' +
-            partBlob.size + ' byte). Render dihentikan agar PDF kosong tidak diberikan.'
-          );
+        for (let sliceIndex = 0; sliceIndex < totalSlices; sliceIndex++) {
+          const sourceY = sliceIndex * a4SliceHeight;
+          const sliceHeight = Math.min(a4SliceHeight, canvas.height - sourceY);
+          if (sliceHeight <= 0) continue;
+
+          const slice = doc.createElement('canvas');
+          slice.width = canvas.width;
+          slice.height = sliceHeight;
+          const sliceContext = slice.getContext('2d');
+          if (!sliceContext) throw new Error('Kanvas potongan halaman PDF tidak dapat dibuat.');
+          sliceContext.fillStyle = '#ffffff';
+          sliceContext.fillRect(0, 0, slice.width, slice.height);
+          sliceContext.drawImage(canvas, 0, sourceY, canvas.width, sliceHeight, 0, 0, slice.width, sliceHeight);
+
+          let imageData;
+          try {
+            imageData = slice.toDataURL('image/jpeg', 0.96);
+          } catch (error) {
+            throw new Error('Gagal membaca gambar halaman ' + (index + 1) + ': ' + (error?.message || error));
+          }
+          if (!imageData || !imageData.startsWith('data:image/jpeg;base64,')) {
+            throw new Error('Gambar hasil render halaman ' + (index + 1) + ' tidak valid.');
+          }
+
+          if (pagesAdded > 0) pdf.addPage('a4', 'portrait');
+          const drawHeight = 297 * (sliceHeight / a4SliceHeight);
+          pdf.addImage(imageData, 'JPEG', 0, 0, 210, drawHeight, undefined, 'FAST');
+          pagesAdded++;
+          slice.width = 1;
+          slice.height = 1;
         }
 
-        const partBytes = new Uint8Array(await partBlob.arrayBuffer());
-        if (partBytes.length < 5 ||
-            partBytes[0] !== 0x25 ||
-            partBytes[1] !== 0x50 ||
-            partBytes[2] !== 0x44 ||
-            partBytes[3] !== 0x46 ||
-            partBytes[4] !== 0x2D) {
-          throw new Error('Hasil render halaman ' + (index + 1) + ' bukan berkas PDF yang valid.');
-        }
-        const partPdf = await PDFDocument.load(partBytes);
-        const copiedPages = await mergedPdf.copyPages(partPdf, partPdf.getPageIndices());
-        copiedPages.forEach(pdfPage => mergedPdf.addPage(pdfPage));
-        pagesAdded += copiedPages.length;
-
-        // Release each large canvas before moving to the next page.
+        // Release each large canvas before moving to the next document page.
         canvas.width = 1;
         canvas.height = 1;
-        if (worker.prop) worker.prop.canvas = null;
       } finally {
         mounted.restore();
       }
     }
 
-    if (!pagesAdded || mergedPdf.getPageCount() !== pagesAdded) {
-      throw new Error('PDF tidak lengkap. Tidak ada file kosong yang akan dibuka.');
+    if (!pagesAdded) {
+      throw new Error('PDF tidak memiliki halaman yang berhasil dirender.');
     }
 
     showStatus(win, 'Menyimpan PDF...', pagesAdded + ' halaman berhasil disusun.');
-    const pdfBytes = await mergedPdf.save({ useObjectStreams: true });
-    const blob = new Blob([pdfBytes], { type: 'application/pdf' });
-    if (blob.size < 1000) throw new Error('File PDF akhir kosong atau tidak valid.');
+    const pdfBlob = pdf.output('blob');
+    if (!pdfBlob ||
+        typeof pdfBlob.size !== 'number' ||
+        typeof pdfBlob.arrayBuffer !== 'function' ||
+        pdfBlob.size < 1000) {
+      throw new Error('jsPDF tidak menghasilkan berkas PDF yang valid.');
+    }
 
-    const objectUrl = URL.createObjectURL(blob);
+    const pdfBytes = new Uint8Array(await pdfBlob.arrayBuffer());
+    if (pdfBytes.length < 5 ||
+        pdfBytes[0] !== 0x25 ||
+        pdfBytes[1] !== 0x50 ||
+        pdfBytes[2] !== 0x44 ||
+        pdfBytes[3] !== 0x46 ||
+        pdfBytes[4] !== 0x2D) {
+      throw new Error('Hasil akhir tidak memiliki tanda berkas PDF yang valid.');
+    }
+
+    const finalBlob = new win.Blob([pdfBytes], { type: 'application/pdf' });
+    const objectUrl = win.URL.createObjectURL(finalBlob);
     frame.remove();
     frame = null;
     win.location.replace(objectUrl);
