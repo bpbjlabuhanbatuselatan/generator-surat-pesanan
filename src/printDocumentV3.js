@@ -7,25 +7,33 @@ async function renderDocumentPdf(win, sourceHtml) {
     throw new Error('Isi dokumen untuk dicetak kosong.');
   }
 
-  const loadPromise = new Promise(resolve => {
-    win.addEventListener('load', resolve, { once: true });
-  });
-
+  const doc = win.document;
   win.document.open();
   win.document.write(sourceHtml);
   win.document.close();
 
-  if (win.document.readyState !== 'complete') {
+  // document.write() replaces the initial about:blank document. On mobile
+  // Chrome the new document can become interactive/complete without firing
+  // a fresh Window "load" event for listeners attached to the old blank tab.
+  // Observe the new Document's own readyState instead of waiting on Window.load.
+  if (doc.readyState !== 'complete') {
     await Promise.race([
-      loadPromise,
+      new Promise(resolve => {
+        const onReady = () => {
+          if (doc.readyState === 'complete') {
+            doc.removeEventListener('readystatechange', onReady);
+            resolve();
+          }
+        };
+        doc.addEventListener('readystatechange', onReady);
+        onReady();
+      }),
       new Promise((_, reject) => win.setTimeout(
-        () => reject(new Error('Dokumen terlalu lama dimuat sebelum dicetak.')),
+        () => reject(new Error('Dokumen belum selesai dibaca browser.')),
         45000
       ))
     ]);
   }
-
-  const doc = win.document;
   if (doc.fonts?.ready) {
     await Promise.race([
       doc.fonts.ready,
