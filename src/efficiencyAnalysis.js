@@ -150,7 +150,7 @@ export function analyzeProviderEfficiency({ goods = [], providers = [], settings
   } else if (!bestSingle) {
     recommendation = {
       status: 'tanpa-penyedia-lengkap',
-      headline: 'Belum ada satu penyedia yang mencakup seluruh barang',
+      headline: 'Belum ada satu penyedia dengan referensi untuk seluruh barang',
       text: 'Alternatif harga terendah per barang tersedia melalui ' + mixed.supplierCount + ' penyedia. Tabel kombinasi tetap dapat digunakan, tetapi ongkir, jumlah pengiriman, dan waktu pemenuhan perlu diperiksa untuk setiap penyedia.',
       preferred: 'mixed'
     };
@@ -168,7 +168,7 @@ export function analyzeProviderEfficiency({ goods = [], providers = [], settings
     recommendation = {
       status: 'penyedia-lengkap-layak',
       headline: 'Penyedia lengkap layak dipertimbangkan dari sisi efisiensi pelaksanaan',
-      text: gapText + ' Kandidat ini mencakup seluruh barang melalui satu penyedia, sehingga jumlah koordinasi dan pengiriman dapat lebih sederhana. ' +
+      text: gapText + ' Kandidat ini memiliki referensi harga yang sesuai untuk seluruh barang melalui satu penyedia, sehingga jumlah koordinasi dan pengiriman dapat lebih sederhana. ' +
         (bestSingle.daysKnown && mixed.daysKnown
           ? 'Estimasi waktu pemenuhan kandidat adalah ' + bestSingle.deliveryDays + ' hari, dibandingkan maksimum ' + mixed.deliveryDaysMax + ' hari pada kombinasi.'
           : 'Estimasi waktu kirim belum lengkap, sehingga aspek jadwal tetap perlu dikonfirmasi.') +
