@@ -322,6 +322,6 @@ export async function renderDocumentPdf(win, sourceHtml) {
     if (heading) heading.style.color = '#a12424';
     if (detail) detail.style.color = '#8b2525';
     console.error('PDF generation error:', error);
-    throw error;
+    return false;
   }
 }
