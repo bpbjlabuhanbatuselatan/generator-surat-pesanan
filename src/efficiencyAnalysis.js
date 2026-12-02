@@ -123,7 +123,8 @@ export function analyzeProviderEfficiency({ goods = [], providers = [], settings
   };
 
   const bestSingle = singleOptions[0] || null;
-  const comparisonReady = Boolean(bestSingle && mixed.complete && bestSingle.shippingKnown && mixed.shippingKnown);
+  const allCompleteSupplierCostsKnown = singleOptions.length > 0 && singleOptions.every(option => option.shippingKnown);
+  const comparisonReady = Boolean(bestSingle && mixed.complete && allCompleteSupplierCostsKnown && mixed.shippingKnown);
   const priceGapPercent = comparisonReady && mixed.landedTotal > 0
     ? ((bestSingle.landedTotal - mixed.landedTotal) / mixed.landedTotal) * 100
     : (comparisonReady && mixed.landedTotal === 0 ? (bestSingle.landedTotal === 0 ? 0 : null) : null);
