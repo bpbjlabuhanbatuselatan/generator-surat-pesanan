@@ -843,33 +843,66 @@ function reservePrintWindow(message,errorMessage){
 }
 
 async function printDocumentWhenReady(w) {
+  const sourceHtml = w.document.documentElement.outerHTML;
   const run = async () => {
+    let frame;
     try {
-      if (w.document.fonts?.ready) await w.document.fonts.ready;
-      if (w.__pdfAttachmentReady) await w.__pdfAttachmentReady;
-      const images = Array.from(w.document.images || []);
+      // Render the document off-screen at a fixed A4 CSS viewport. The HTML
+      // is never exposed as the visible destination; only the finished PDF is.
+      w.document.open();
+      w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Menyiapkan PDF</title><style>html,body{margin:0;padding:0;background:#fff;font:14px Arial;color:#17365d}#status{padding:24px;text-align:center}iframe{position:fixed;left:-12000px;top:0;width:794px;height:1123px;border:0;visibility:hidden}</style></head><body><div id="status">Menyusun PDF ukuran A4...</div></body></html>');
+      w.document.close();
+      frame = w.document.createElement('iframe');
+      frame.setAttribute('aria-hidden','true');
+      w.document.body.appendChild(frame);
+      const doc = frame.contentDocument;
+      doc.open(); doc.write(sourceHtml); doc.close();
+      await new Promise(resolve => {
+        if (doc.readyState === 'complete') resolve();
+        else frame.addEventListener('load', resolve, { once: true });
+      });
+      if (doc.fonts?.ready) await doc.fonts.ready;
+      if (frame.contentWindow.__pdfAttachmentReady) await frame.contentWindow.__pdfAttachmentReady;
+      const images = Array.from(doc.images || []);
       await Promise.race([
         Promise.all(images.map(img => img.complete ? Promise.resolve() : new Promise(resolve => {
           img.addEventListener('load', resolve, { once: true });
           img.addEventListener('error', resolve, { once: true });
         }))),
-        new Promise(resolve => w.setTimeout(resolve, 10000))
+        new Promise(resolve => w.setTimeout(resolve, 15000))
       ]);
-      const title=(w.document.title||'Dokumen_PBJ').replace(/[^a-z0-9-_ ]/gi,'').trim().replace(/\\s+/g,'_');
-      const options={margin:0,filename:(title||'Dokumen_PBJ')+'.pdf',image:{type:'jpeg',quality:0.98},html2canvas:{scale:2,useCORS:true,allowTaint:false,backgroundColor:'#ffffff',logging:false},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy']}};
-      const blob=await html2pdf().set(options).from(w.document.body).outputPdf('blob');
+      const title=(doc.title||'Dokumen_PBJ').replace(/[^a-z0-9-_ ]/gi,'').trim().replace(/\s+/g,'_');
+      const options={
+        margin:0,
+        filename:(title||'Dokumen_PBJ')+'.pdf',
+        image:{type:'jpeg',quality:0.98},
+        html2canvas:{
+          scale:2,
+          useCORS:true,
+          allowTaint:false,
+          backgroundColor:'#ffffff',
+          logging:false,
+          windowWidth:794,
+          windowHeight:1123,
+          scrollX:0,
+          scrollY:0
+        },
+        jsPDF:{unit:'mm',format:'a4',orientation:'portrait',compress:true},
+        pagebreak:{mode:['css','legacy']}
+      };
+      const blob=await html2pdf().set(options).from(doc.body).outputPdf('blob');
       if(!(blob instanceof Blob)||blob.size<1000)throw new Error('PDF yang dihasilkan kosong atau tidak valid.');
       const url=URL.createObjectURL(blob);
+      frame.remove();
       w.location.replace(url);
     } catch (error) {
-      try{w.document.body.innerHTML='<div style="font:16px Arial;padding:24px;color:#8b2525"><h2>Gagal membuat PDF</h2><p>'+String(error?.message||error)+'</p><p>Silakan coba kembali. Jika file besar, tunggu beberapa saat.</p></div>';}catch{}
+      try{frame?.remove();w.document.body.innerHTML='<div style="font:16px Arial;padding:24px;color:#8b2525"><h2>Gagal membuat PDF</h2><p>'+String(error?.message||error)+'</p><p>Silakan coba kembali. Jika file besar, tunggu beberapa saat.</p></div>';}catch{}
       console.error('PDF generation error',error);
     }
   };
   if (w.document.readyState === 'complete') run();
   else w.addEventListener('load', run, { once: true });
 }
-
 export async function openProcurementPrint(db, id, preopenedWindow=null) {
   const w=preopenedWindow||reservePrintWindow('Menyiapkan surat pesanan...','Izinkan pop-up browser untuk mencetak dokumen.');
   if(preopenedWindow){w.document.open();w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Menyiapkan Surat Pesanan</title></head><body style="font:16px Arial;padding:32px">Menyiapkan Surat Pesanan...</body></html>');w.document.close();}
