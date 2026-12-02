@@ -175,12 +175,18 @@ export function analyzeProviderEfficiency({ goods = [], providers = [], settings
         ' Pertimbangkan pilihan ini setelah memeriksa kesesuaian, kewajaran harga, ketersediaan, dan bukti ongkir.',
       preferred: 'single'
     };
+  } else if (bestSingle.landedTotal <= mixed.landedTotal && !deliveryNoSlower) {
+    recommendation = {
+      status: 'biaya-lebih-rendah-waktu-lebih-lama',
+      headline: 'Biaya penyedia lengkap lebih rendah, tetapi estimasi pengiriman lebih lama',
+      text: 'Kandidat penyedia lengkap memiliki estimasi total biaya yang lebih rendah, tetapi waktu kirimnya lebih lama dibandingkan kombinasi. Sistem menampilkan trade-off ini tanpa menetapkan satu pilihan otomatis; pertimbangkan kebutuhan waktu pemanfaatan barang dan kepastian jadwal.',
+      preferred: null
+    };
   } else if (bestSingle.landedTotal <= mixed.landedTotal) {
     recommendation = {
       status: 'penyedia-lengkap-unggul-biaya',
       headline: 'Penyedia lengkap memiliki estimasi total biaya lebih rendah',
-      text: 'Kandidat penyedia lengkap memiliki estimasi total barang dan ongkir ' +
-        'lebih rendah daripada kombinasi termurah per barang, serta menyederhanakan jumlah penyedia. Periksa kembali dasar ongkir, jadwal, dan ketersediaan sebelum keputusan ditetapkan.',
+      text: 'Kandidat penyedia lengkap memiliki estimasi total barang dan ongkir lebih rendah daripada kombinasi termurah per barang, serta menyederhanakan jumlah penyedia. Periksa kembali dasar ongkir, jadwal, dan ketersediaan sebelum keputusan ditetapkan.',
       preferred: 'single'
     };
   } else {
