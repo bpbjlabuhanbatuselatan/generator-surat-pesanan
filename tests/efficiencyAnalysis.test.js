@@ -99,3 +99,24 @@ test('referensi tidak sesuai spesifikasi tidak ikut dalam kombinasi harga', () =
   assert.equal(result.cheapestPerItem[0].name, 'HALMAHERA PRINTING');
   assert.equal(result.bestSingle.complete, true);
 });
+
+test('perbedaan waktu kirim ditampilkan sebagai trade-off meski biaya penyedia lengkap lebih rendah', () => {
+  const providers = [
+    quote(0, 'HALMAHERA PRINTING', 100),
+    quote(1, 'HALMAHERA PRINTING', 100),
+    quote(0, 'PENYEDIA B', 95),
+    quote(1, 'PENYEDIA C', 95)
+  ];
+  const result = analyzeProviderEfficiency({
+    goods, providers,
+    settings: settings({
+      [normalizeProviderName('HALMAHERA PRINTING')]: { shipping_cost: '0', shipment_count: '1', delivery_days: '5' },
+      [normalizeProviderName('PENYEDIA B')]: { shipping_cost: '10', shipment_count: '1', delivery_days: '2' },
+      [normalizeProviderName('PENYEDIA C')]: { shipping_cost: '10', shipment_count: '1', delivery_days: '2' }
+    })
+  });
+  assert.equal(result.bestSingle.landedTotal, 200);
+  assert.equal(result.mixed.landedTotal, 210);
+  assert.equal(result.recommendation.status, 'biaya-lebih-rendah-waktu-lebih-lama');
+  assert.equal(result.recommendation.preferred, null);
+});
