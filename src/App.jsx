@@ -1,9 +1,9 @@
 import {useEffect,useId,useMemo,useState} from 'react';
 import {createClient} from '@supabase/supabase-js';
-const openProcurementPrint=(...args)=>import('./printDocumentV2.js').then(m=>m.openProcurementPrint(...args));
-const openReviewPrint=(...args)=>import('./printDocumentV2.js').then(m=>m.openReviewPrint(...args));
-const openCoordinationPrint=(...args)=>import('./printDocumentV2.js').then(m=>m.openCoordinationPrint(...args));
-const openAllDocumentsPrint=(...args)=>import('./printDocumentV2.js').then(m=>m.openAllDocumentsPrint(...args));
+const openProcurementPrint=(...args)=>import('./printDocumentV3.js').then(m=>m.openProcurementPrint(...args));
+const openReviewPrint=(...args)=>import('./printDocumentV3.js').then(m=>m.openReviewPrint(...args));
+const openCoordinationPrint=(...args)=>import('./printDocumentV3.js').then(m=>m.openCoordinationPrint(...args));
+const openAllDocumentsPrint=(...args)=>import('./printDocumentV3.js').then(m=>m.openAllDocumentsPrint(...args));
 const downloadHpsExcel=(...args)=>import('./hpsExcel').then(m=>m.downloadHpsExcel(...args));
 
 import {FileText,FilePlus2,FolderOpen,LayoutDashboard,LogOut,Search,Save,ChevronRight,Building2,Package,AlertCircle,Plus,Trash2,Truck,Calculator,ArrowLeft,CheckCircle2,Shield,Landmark,Settings,Upload,UserRound,PenLine,MoreVertical,Pencil,Copy,Printer,FileSpreadsheet,ClipboardList,FileCheck2,Files} from 'lucide-react';
