@@ -644,7 +644,7 @@ export async function buildReviewHtml(db,id){
     }).join('');
     const prices=refs.map(v=>Number(v.reference_detail?.harga_satuan||0)).filter(n=>n>0);
     const hps=prices.length?Math.round(prices.reduce((sum,n)=>sum+n,0)/prices.length):Number(g.harga_satuan||0);
-    return '<section class="page work-page premium-work-page"><div class="premium-work-top"><div><div class="premium-eyebrow">DOKUMEN HASIL PEMERIKSAAN · E-PURCHASING</div><h2>KERTAS KERJA REVIU PRODUK</h2></div><div class="premium-product-index">PRODUK '+String(i+1).padStart(2,'0')+'</div></div><div class="premium-product-name">'+esc(g.nama_barang||'Nama produk belum diisi')+'</div><div class="premium-package-line"><span>'+esc(d.nama_paket||'—')+'</span><span>'+esc(d.nama_opd_snapshot||'—')+'</span></div><div class="premium-product-layout"><div class="premium-product-data"><div class="premium-section-title">IDENTITAS & HASIL PEMERIKSAAN</div><div class="premium-facts"><div><small>Kategori kebutuhan</small><i>:</i><b>'+esc(g.kategori_kebutuhan||'—')+'</b></div><div><small>Kategori katalog</small><i>:</i><b>'+esc(g.kategori_katalog||'—')+'</b></div><div><small>Hasil pemeriksaan PPBJ</small><i>:</i><b>'+esc(categoryLabel)+'</b></div><div><small>Volume</small><i>:</i><b>'+esc(g.volume)+' '+esc(g.satuan)+'</b></div><div><small>Spesifikasi</small><i>:</i><b>'+esc(g.spesifikasi||'—')+'</b></div><div><small>Pagu DPA/RKA</small><i>:</i><b>'+rp(g.pagu_dpa_rka)+'</b></div><div><small>HPS satuan</small><i>:</i><b>'+rp(g.harga_satuan)+'</b></div></div></div><div class="premium-product-image">'+(g.foto_signed_url?'<img src="'+esc(g.foto_signed_url)+'" alt="'+esc(g.nama_barang)+'">':'<div class="premium-no-photo">FOTO PRODUK<br>TIDAK TERSEDIA</div>')+'</div></div><div class="premium-product-note"><strong>CATATAN / INDIKASI PEMERIKSAAN</strong><p>'+esc(g.catatan_kategori||'Belum ada catatan pemeriksaan untuk produk ini.')+'</p></div><div class="premium-section-title premium-reference-heading">REFERENSI PENYEDIA & KEWAJARAN HARGA <span>'+refs.length+' PENYEDIA</span></div><div class="premium-provider-grid-wrap">'+(providerCards||'<div class="empty-reference">Belum ada referensi penyedia untuk produk ini.</div>')+'</div><div class="premium-price-summary"><div><small>RATA-RATA REFERENSI</small><b>'+rp(hps)+'</b></div><div><small>HPS SATUAN PRODUK</small><b>'+rp(hps)+'</b></div><div><small>JUMLAH REFERENSI</small><b>'+refs.length+' Penyedia</b></div></div><div class="premium-work-foot">Pemeriksaan berdasarkan spesifikasi, kewajaran harga, prioritas PDN/TKDN, dan bukti katalog yang tersedia. Penetapan akhir dilakukan oleh Pejabat Pengadaan.</div></section>';
+    return '<section class="page work-page premium-work-page"><div class="premium-work-top"><div><div class="premium-eyebrow">DOKUMEN HASIL PEMERIKSAAN · E-PURCHASING</div><h2>KERTAS KERJA REVIU PRODUK</h2></div><div class="premium-product-index">PRODUK '+String(i+1).padStart(2,'0')+'</div></div><div class="premium-product-name">'+esc(g.nama_barang||'Nama produk belum diisi')+'</div><div class="premium-package-line"><span>'+esc(d.nama_paket||'—')+'</span><span>'+esc(d.nama_opd_snapshot||'—')+'</span></div><div class="premium-product-layout"><div class="premium-product-data"><div class="premium-section-title">IDENTITAS & HASIL PEMERIKSAAN</div><div class="premium-facts"><div><small>Kategori kebutuhan</small><i>:</i><b>'+esc(g.kategori_kebutuhan||'—')+'</b></div><div><small>Kategori katalog</small><i>:</i><b>'+esc(g.kategori_katalog||'—')+'</b></div><div><small>Hasil pemeriksaan PPBJ</small><i>:</i><b>'+esc(categoryLabel)+'</b></div><div><small>Volume</small><i>:</i><b>'+esc(g.volume)+' '+esc(g.satuan)+'</b></div><div><small>Spesifikasi</small><i>:</i><b>'+esc(g.spesifikasi||'—')+'</b></div><div><small>Pagu DPA/RKA</small><i>:</i><b>'+rp(g.pagu_dpa_rka)+'</b></div><div><small>HPS satuan</small><i>:</i><b>'+rp(g.harga_satuan)+'</b></div></div></div><div class="premium-product-image">'+(g.foto_signed_url?'<img src="'+esc(g.foto_signed_url)+'" alt="'+esc(g.nama_barang)+'">':'<div class="premium-no-photo">FOTO PRODUK<br>TIDAK TERSEDIA</div>')+'</div></div><div class="premium-product-note"><strong>CATATAN / INDIKASI PEMERIKSAAN</strong><p>'+esc(g.catatan_kategori||'Belum ada catatan pemeriksaan untuk produk ini.')+'</p></div><div class="premium-section-title premium-reference-heading">REFERENSI PENYEDIA & KEWAJARAN HARGA <span>'+refs.length+' PENYEDIA</span></div><div class="premium-provider-grid-wrap'+(refs.length===3?' provider-count-3':'')+'">'+(providerCards||'<div class="empty-reference">Belum ada referensi penyedia untuk produk ini.</div>')+'</div><div class="premium-price-summary"><div><small>RATA-RATA REFERENSI</small><b>'+rp(hps)+'</b></div><div><small>HPS SATUAN PRODUK</small><b>'+rp(hps)+'</b></div><div><small>JUMLAH REFERENSI</small><b>'+refs.length+' Penyedia</b></div></div><div class="premium-work-foot">Pemeriksaan berdasarkan spesifikasi, kewajaran harga, prioritas PDN/TKDN, dan bukti katalog yang tersedia. Penetapan akhir dilakukan oleh Pejabat Pengadaan.</div></section>';
   }).join('');
 
   const meta=[
@@ -910,7 +910,76 @@ export async function buildReviewHtml(db,id){
 .executive-review-summary .summary-signatures .signature-cell{font-size:7.5pt!important}
 .executive-review-summary .summary-signatures .signature-space{height:12mm!important}
 @media print{.executive-review-summary{break-after:page!important;page-break-after:always!important}.executive-review-summary .executive-section,.executive-conclusion,.executive-findings li{break-inside:avoid!important;page-break-inside:avoid!important}}
-@media screen{.page{width:210mm!important;height:297mm!important;min-height:297mm!important;margin:10mm auto!important;padding:15mm 15mm 18mm 20mm!important;box-sizing:border-box!important;box-shadow:0 2px 12px #0002}.summary-cards{grid-template-columns:1fr 1fr!important}.summary-identity{grid-template-columns:1fr 1fr!important}.summary-identity>div:first-child{grid-column:1/-1!important}}`+'</style></head><body>'+
+@media screen{.page{width:210mm!important;height:297mm!important;min-height:297mm!important;margin:10mm auto!important;padding:15mm 15mm 18mm 20mm!important;box-sizing:border-box!important;box-shadow:0 2px 12px #0002}.summary-cards{grid-template-columns:1fr 1fr!important}.summary-identity{grid-template-columns:1fr 1fr!important}.summary-identity>div:first-child{grid-column:1/-1!important}}
+/* Three-provider layout: three compact cards aligned across the A4 sheet */
+.premium-work-page .premium-provider-grid-wrap.provider-count-3{
+  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:1.6mm!important;width:100%!important;align-items:stretch!important
+}
+.premium-work-page .premium-provider-grid-wrap.provider-count-3 .premium-provider{
+  display:flex!important;flex-direction:column!important;grid-template-columns:none!important;grid-template-rows:none!important;
+  width:auto!important;min-width:0!important;height:100%!important;margin:0!important;overflow:hidden!important;
+  border:.25mm solid #d5dee8!important;border-radius:1.4mm!important;background:#fff!important;
+  break-inside:avoid!important;page-break-inside:avoid!important
+}
+.premium-work-page .premium-provider-grid-wrap.provider-count-3 .premium-provider>header{
+  display:grid!important;grid-template-columns:4mm minmax(0,1fr)!important;gap:1mm!important;align-items:start!important;
+  padding:1.2mm 1.3mm!important
+}
+.premium-work-page .premium-provider-grid-wrap.provider-count-3 .premium-provider>header span{font-size:5pt!important;padding:.7mm 0!important}
+.premium-work-page .premium-provider-grid-wrap.provider-count-3 .premium-provider>header b{
+  min-width:0!important;font-size:5.4pt!important;line-height:1.15!important;overflow-wrap:anywhere!important
+}
+.premium-work-page .premium-provider-grid-wrap.provider-count-3 .premium-provider>header strong{
+  grid-column:1/-1!important;justify-self:end!important;font-size:5.4pt!important;line-height:1.1!important;
+  padding:.7mm 1mm!important;margin-top:.4mm!important
+}
+.premium-work-page .premium-provider-grid-wrap.provider-count-3 .premium-provider-grid{
+  display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:0!important;
+  padding:1mm 1.3mm!important;margin:0!important
+}
+.premium-work-page .premium-provider-grid-wrap.provider-count-3 .premium-provider-grid>div{
+  display:grid!important;grid-template-columns:15mm 1mm minmax(0,1fr)!important;gap:0!important;
+  align-items:start!important;min-width:0!important;padding:.7mm 0!important;border-bottom:.18mm solid #edf0f3!important
+}
+.premium-work-page .premium-provider-grid-wrap.provider-count-3 .premium-provider-grid small{
+  display:block!important;font-size:4.7pt!important;line-height:1.12!important;overflow-wrap:anywhere!important
+}
+.premium-work-page .premium-provider-grid-wrap.provider-count-3 .premium-provider-grid i{font-size:4.8pt!important;line-height:1.12!important}
+.premium-work-page .premium-provider-grid-wrap.provider-count-3 .premium-provider-grid b{
+  display:block!important;min-width:0!important;font-size:5.1pt!important;line-height:1.15!important;
+  overflow-wrap:anywhere!important;word-break:break-word!important
+}
+.premium-work-page .premium-provider-grid-wrap.provider-count-3 .premium-provider-note{
+  display:block!important;grid-column:auto!important;grid-row:auto!important;margin:0 1.3mm 1mm!important;
+  padding:.9mm 1mm!important;border-left:.65mm solid #c4a15b!important;background:#fbf9f3!important
+}
+.premium-work-page .premium-provider-grid-wrap.provider-count-3 .premium-provider-note small{
+  display:block!important;font-size:4.6pt!important;line-height:1.1!important
+}
+.premium-work-page .premium-provider-grid-wrap.provider-count-3 .premium-provider-note p{
+  font-size:4.8pt!important;line-height:1.15!important;margin:.5mm 0 0!important;overflow-wrap:anywhere!important
+}
+.premium-work-page .premium-provider-grid-wrap.provider-count-3 .premium-provider-tkdn{
+  font-size:4.8pt!important;line-height:1.15!important;padding:0 1.3mm 1mm!important
+}
+.premium-work-page .premium-provider-grid-wrap.provider-count-3 .premium-provider-photo{
+  display:flex!important;align-items:center!important;justify-content:center!important;min-height:0!important;
+  padding:.5mm 1.3mm 1mm!important;margin:0!important;border:0!important
+}
+.premium-work-page .premium-provider-grid-wrap.provider-count-3 .premium-provider-photo img{
+  display:block!important;width:auto!important;height:auto!important;max-width:100%!important;max-height:12mm!important;object-fit:contain!important
+}
+.premium-work-page .premium-provider-grid-wrap.provider-count-3 .premium-provider-link{
+  display:block!important;margin:0 1.3mm!important;padding:.8mm 0 1mm!important;font-size:4.6pt!important;
+  line-height:1.12!important;overflow-wrap:anywhere!important;word-break:break-word!important;border-top:.18mm solid #edf0f3!important
+}
+.premium-work-page .premium-provider-grid-wrap.provider-count-3 .premium-provider-link span,
+.premium-work-page .premium-provider-grid-wrap.provider-count-3 .premium-provider-link a{
+  display:block!important;font-size:4.6pt!important;line-height:1.12!important;overflow-wrap:anywhere!important;
+  word-break:break-all!important;white-space:normal!important
+}
+`+'</style></head><body>'+
   '<section class="page"><h1 class="doc-title">BERITA ACARA REVIU DOKUMEN PERSIAPAN PENGADAAN E-PURCHASING</h1><table class="meta">'+meta+'</table><table class="data-table"><colgroup><col style="width:6%"><col style="width:23%"><col style="width:43%"><col style="width:28%"></colgroup><thead><tr><th>No.</th><th>Tinjauan</th><th>Hasil rekomendasi Pejabat Pengadaan</th><th>Tanggapan</th></tr></thead><tbody>'+rows+'</tbody></table><h3>Rekomendasi Hasil Reviu</h3><p>'+esc(recommendation)+'</p><h3>Catatan</h3><p>'+esc(notes)+'</p></section>'+productWorkPages+fourPartReviewHtml+reviewAttachmentsHtml+'</body></html>';
   return html;
 }
