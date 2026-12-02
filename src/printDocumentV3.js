@@ -672,7 +672,7 @@ export async function buildReviewHtml(db,id){
   const analysisText=value=>String(value??'').trim().toLowerCase().replace(/\s+/g,' ');
   // Supplier names may contain invisible Unicode spacing/punctuation differences
   // across item references. Normalize identity separately from display/status text.
-  const analysisSupplierKey=value=>String(value??'').normalize('NFKC').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim().replace(/\\s+/g,' ');
+  const analysisSupplierKey=value=>{const raw=String(value??'').normalize('NFKC').trim();const normalized=raw.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim().replace(/\s+/g,' ');return normalized||raw.toLowerCase().replace(/\s+/g,' ');};
   const analysisQty=good=>analysisNumber(good.volume);
   const analysisQuotesByItem=goods.map((good,index)=>validVendors.filter(v=>vendorIndex(v)===index).map(v=>{
     const detail=v.reference_detail||{};
