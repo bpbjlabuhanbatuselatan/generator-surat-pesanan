@@ -55,21 +55,33 @@ async function renderDocumentPdf(win, sourceHtml) {
   }
 
   const images = Array.from(doc.images || []);
+  // A broken/blocked image can already be complete with naturalWidth === 0.
+  // Attaching load/error listeners after that event has fired would wait forever
+  // on mobile Chrome and leave Android's PDF preview stuck at "Preparing preview".
+  // Only wait for images that are genuinely still loading; failed images must
+  // never block printing.
   await Promise.race([
     Promise.all(images.map(async image => {
-      if (image.complete && image.naturalWidth > 0) return;
+      if (image.complete) return;
       if (typeof image.decode === 'function') {
-        try { await image.decode(); return; } catch {}
+        try { await image.decode(); } catch { /* failed image: continue printing */ }
+        if (image.complete) return;
       }
       await new Promise(resolve => {
-        image.addEventListener('load', resolve, { once: true });
-        image.addEventListener('error', resolve, { once: true });
+        if (image.complete) return resolve();
+        const finish = () => {
+          image.removeEventListener('load', finish);
+          image.removeEventListener('error', finish);
+          resolve();
+        };
+        image.addEventListener('load', finish, { once: true });
+        image.addEventListener('error', finish, { once: true });
+        // Close the race if the image completed between the first check and
+        // listener registration.
+        if (image.complete) finish();
       });
     })),
-    new Promise((_, reject) => win.setTimeout(
-      () => reject(new Error('Gambar, tanda tangan, atau stempel terlalu lama dimuat.')),
-      45000
-    ))
+    new Promise(resolve => win.setTimeout(resolve, 12000))
   ]);
 
   // Allow layout, image sizing and print styles to settle before opening
