@@ -93,12 +93,20 @@ function mountPageAtTop(doc, page) {
     ancestor = ancestor.parentElement;
   }
 
-  const temporaryRoot = moving;
-  doc.body.insertBefore(temporaryRoot, doc.body.firstChild);
+  // Give the renderer an A4-sized outer box even when a special page uses
+  // a narrower inner sheet (for example, premium product worksheets).
+  const renderRoot = doc.createElement('div');
+  renderRoot.className = 'pdf-a4-render-root';
+  renderRoot.style.cssText = 'width:210mm;min-height:297mm;margin:0 auto;padding:0;background:#fff;box-sizing:border-box;display:block';
+  renderRoot.appendChild(moving);
+  doc.body.insertBefore(renderRoot, doc.body.firstChild);
 
-  return () => {
-    if (placeholder.parentNode) placeholder.parentNode.replaceChild(page, placeholder);
-    if (temporaryRoot !== page) temporaryRoot.remove();
+  return {
+    target: renderRoot,
+    restore: () => {
+      if (placeholder.parentNode) placeholder.parentNode.replaceChild(page, placeholder);
+      renderRoot.remove();
+    }
   };
 }
 
@@ -207,7 +215,7 @@ export async function renderDocumentPdf(win, sourceHtml) {
         html,body{margin:0!important;padding:0!important;background:#fff!important}
         body{overflow:visible!important}
         .page{margin:0 auto!important;box-shadow:none!important}
-        .page.premium-work-page{margin:0 auto!important}
+         .page.premium-work-page{margin:0 auto!important}\n        .pdf-a4-render-root{width:210mm!important;min-height:297mm!important;margin:0 auto!important;padding:0!important;background:#fff!important;box-sizing:border-box!important}
       }`;
     doc.head.appendChild(printOverride);
 
@@ -270,10 +278,10 @@ export async function renderDocumentPdf(win, sourceHtml) {
       );
 
       const page = pages[index];
-      const restorePage = mountPageAtTop(doc, page);
+      const mounted = mountPageAtTop(doc, page);
       try {
         await waitForImages(page, frameWindow);
-        const worker = html2pdf().set(options).from(page).toCanvas();
+        const worker = html2pdf().set(options).from(mounted.target).toCanvas();
         const canvas = await worker.get('canvas');
 
         if (!canvasHasVisibleContent(canvas)) {
@@ -296,7 +304,7 @@ export async function renderDocumentPdf(win, sourceHtml) {
         canvas.height = 1;
         if (worker.prop) worker.prop.canvas = null;
       } finally {
-        restorePage();
+        mounted.restore();
       }
     }
 
