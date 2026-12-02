@@ -75,6 +75,15 @@ function readProviderNameSuggestions(){
 function ProviderNameField({value,set}){
  const listId=useId();
  const [suggestions,setSuggestions]=useState(readProviderNameSuggestions);
+ useEffect(()=>{
+  const refresh=()=>setSuggestions(readProviderNameSuggestions());
+  window.addEventListener('pbj-provider-name-suggestions-updated',refresh);
+  window.addEventListener('storage',refresh);
+  return ()=>{
+   window.removeEventListener('pbj-provider-name-suggestions-updated',refresh);
+   window.removeEventListener('storage',refresh);
+  };
+ },[]);
  const remember=()=>{
   const name=String(value??'').trim();
   if(name.length<2)return;
@@ -83,6 +92,7 @@ function ProviderNameField({value,set}){
    const next=[name,...current.filter(item=>item.toLocaleLowerCase('id-ID')!==name.toLocaleLowerCase('id-ID'))].slice(0,40);
    localStorage.setItem(PROVIDER_NAME_STORAGE_KEY,JSON.stringify(next));
    setSuggestions(next);
+   window.dispatchEvent(new Event('pbj-provider-name-suggestions-updated'));
   }catch{}
  };
  return <label className="field">Nama penyedia<input type="text" value={value??''} onChange={e=>set(e.target.value)} onBlur={remember} placeholder="Ketik atau pilih nama penyedia" list={listId} autoComplete="off"/>{suggestions.length>0&&<datalist id={listId}>{suggestions.map((name,index)=><option key={index} value={name}/>)}</datalist>}</label>
