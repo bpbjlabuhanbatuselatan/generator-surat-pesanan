@@ -477,7 +477,7 @@ export async function buildCoordinationHtml(db,id){
 }
 export async function openCoordinationPrint(db,id,preopenedWindow=null){
   const w=preopenedWindow||reservePrintWindow('Menyiapkan berita acara koordinasi...','Izinkan pop-up browser untuk mencetak berita acara koordinasi.');
-  try{const html=await buildCoordinationHtml(db,id);w.document.open();w.document.write(html);w.document.close();printDocumentWhenReady(w);}
+  try{const html=await buildCoordinationHtml(db,id);await printDocumentWhenReady(w,html);}
   catch(error){w.close();throw error;}
 }
 
@@ -829,7 +829,7 @@ export async function buildReviewHtml(db,id){
 }
 export async function openReviewPrint(db,id,preopenedWindow=null){
   const w=preopenedWindow||reservePrintWindow('Menyiapkan berita acara reviu...','Izinkan pop-up browser untuk mencetak berita acara reviu.');
-  try{const html=await buildReviewHtml(db,id);w.document.open();w.document.write(html);w.document.close();printDocumentWhenReady(w);}
+  try{const html=await buildReviewHtml(db,id);await printDocumentWhenReady(w,html);}
   catch(error){w.close();throw error;}
 }
 
@@ -842,71 +842,98 @@ function reservePrintWindow(message,errorMessage){
   return w;
 }
 
-async function printDocumentWhenReady(w) {
-  const sourceHtml = w.document.documentElement.outerHTML;
-  const run = async () => {
-    let frame;
-    try {
-      // Render the document off-screen at a fixed A4 CSS viewport. The HTML
-      // is never exposed as the visible destination; only the finished PDF is.
-      w.document.open();
-      w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Menyiapkan PDF</title><style>html,body{margin:0;padding:0;background:#fff;font:14px Arial;color:#17365d}#status{padding:24px;text-align:center}iframe{position:fixed;left:-12000px;top:0;width:794px;height:1123px;border:0;visibility:hidden}</style></head><body><div id="status">Menyusun PDF ukuran A4...</div></body></html>');
-      w.document.close();
-      frame = w.document.createElement('iframe');
-      frame.setAttribute('aria-hidden','true');
-      w.document.body.appendChild(frame);
-      const doc = frame.contentDocument;
-      doc.open(); doc.write(sourceHtml); doc.close();
-      await new Promise(resolve => {
-        if (doc.readyState === 'complete') resolve();
-        else frame.addEventListener('load', resolve, { once: true });
-      });
-      if (doc.fonts?.ready) await doc.fonts.ready;
-      if (frame.contentWindow.__pdfAttachmentReady) await frame.contentWindow.__pdfAttachmentReady;
-      const images = Array.from(doc.images || []);
+async function printDocumentWhenReady(w, sourceHtml) {
+  if (!w || w.closed) throw new Error('Tab PDF sudah tertutup.');
+  if (typeof sourceHtml !== 'string' || !sourceHtml.trim()) throw new Error('Isi dokumen untuk PDF kosong.');
+
+  // Tab hasil hanya pernah menampilkan status. HTML sumber langsung masuk ke
+  // iframe render transparan, sehingga tidak ada kilatan tampilan HTML.
+  w.document.open();
+  w.document.write('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Menyusun PDF</title><style>html,body{margin:0;min-height:100%;background:#fff;font:14px Arial,sans-serif;color:#17365d}body{display:flex;align-items:flex-start;justify-content:center;padding:32px 18px}#status{text-align:center;padding:24px 28px;border:1px solid #dbe4ef;border-radius:10px;background:#fff;max-width:460px}#status strong{display:block;margin-bottom:8px;font-size:16px}#status p{margin:0;color:#52657d;line-height:1.5}iframe{position:fixed;left:0;top:0;width:794px;height:1123px;border:0;opacity:0;pointer-events:none;z-index:-1}</style></head><body><div id="status"><strong>Menyusun PDF ukuran A4...</strong><p>Dokumen sedang diproses. Tab ini akan menampilkan PDF setelah selesai.</p></div></body></html>');
+  w.document.close();
+
+  let frame;
+  try {
+    frame = w.document.createElement('iframe');
+    frame.setAttribute('aria-hidden', 'true');
+    frame.setAttribute('title', 'Area render PDF');
+    w.document.body.appendChild(frame);
+
+    const doc = frame.contentDocument;
+    if (!doc) throw new Error('Area render PDF tidak dapat dibuka.');
+    const frameLoaded = new Promise(resolve => frame.addEventListener('load', resolve, { once: true }));
+    doc.open();
+    doc.write(sourceHtml);
+    doc.close();
+
+    if (doc.readyState !== 'complete') {
       await Promise.race([
-        Promise.all(images.map(img => img.complete ? Promise.resolve() : new Promise(resolve => {
-          img.addEventListener('load', resolve, { once: true });
-          img.addEventListener('error', resolve, { once: true });
-        }))),
-        new Promise(resolve => w.setTimeout(resolve, 15000))
+        frameLoaded,
+        new Promise((_, reject) => w.setTimeout(() => reject(new Error('Dokumen terlalu lama dimuat. Periksa koneksi internet dan coba lagi.')), 30000))
       ]);
-      const title=(doc.title||'Dokumen_PBJ').replace(/[^a-z0-9-_ ]/gi,'').trim().replace(/\s+/g,'_');
-      const options={
-        margin:0,
-        filename:(title||'Dokumen_PBJ')+'.pdf',
-        image:{type:'jpeg',quality:0.98},
-        html2canvas:{
-          scale:2,
-          useCORS:true,
-          allowTaint:false,
-          backgroundColor:'#ffffff',
-          logging:false,
-          windowWidth:794,
-          windowHeight:1123,
-          scrollX:0,
-          scrollY:0
-        },
-        jsPDF:{unit:'mm',format:'a4',orientation:'portrait',compress:true},
-        pagebreak:{mode:['css','legacy']}
-      };
-      const blob=await html2pdf().set(options).from(doc.body).outputPdf('blob');
-      if(!(blob instanceof Blob)||blob.size<1000)throw new Error('PDF yang dihasilkan kosong atau tidak valid.');
-      const url=URL.createObjectURL(blob);
-      frame.remove();
-      w.location.replace(url);
-    } catch (error) {
-      try{frame?.remove();w.document.body.innerHTML='<div style="font:16px Arial;padding:24px;color:#8b2525"><h2>Gagal membuat PDF</h2><p>'+String(error?.message||error)+'</p><p>Silakan coba kembali. Jika file besar, tunggu beberapa saat.</p></div>';}catch{}
-      console.error('PDF generation error',error);
     }
-  };
-  if (w.document.readyState === 'complete') run();
-  else w.addEventListener('load', run, { once: true });
+
+    if (doc.fonts?.ready) await doc.fonts.ready;
+    if (frame.contentWindow.__pdfAttachmentReady) await frame.contentWindow.__pdfAttachmentReady;
+
+    const images = Array.from(doc.images || []);
+    await Promise.race([
+      Promise.all(images.map(img => img.complete ? Promise.resolve() : new Promise(resolve => {
+        img.addEventListener('load', resolve, { once: true });
+        img.addEventListener('error', resolve, { once: true });
+      }))),
+      new Promise(resolve => w.setTimeout(resolve, 20000))
+    ]);
+
+    const title = (doc.title || 'Dokumen_PBJ').replace(/[^a-z0-9-_ ]/gi, '').trim().replace(/\s+/g, '_');
+    const options = {
+      margin: 0,
+      filename: (title || 'Dokumen_PBJ') + '.pdf',
+      image: { type: 'jpeg', quality: 0.98 },
+      html2canvas: {
+        scale: 2,
+        useCORS: true,
+        allowTaint: false,
+        backgroundColor: '#ffffff',
+        logging: false,
+        windowWidth: 794,
+        windowHeight: 1123,
+        scrollX: 0,
+        scrollY: 0
+      },
+      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait', compress: true },
+      pagebreak: { mode: ['css', 'legacy'] }
+    };
+    const blob = await html2pdf().set(options).from(doc.body).outputPdf('blob');
+    if (!(blob instanceof Blob) || blob.size < 1000) throw new Error('PDF yang dihasilkan kosong atau tidak valid.');
+
+    const url = URL.createObjectURL(blob);
+    frame.remove();
+    frame = null;
+    w.location.replace(url);
+  } catch (error) {
+    frame?.remove();
+    const message = String(error?.message || error);
+    try {
+      const body = w.document.body;
+      body.innerHTML = '';
+      const panel = w.document.createElement('div');
+      panel.style.cssText = 'font:16px Arial,sans-serif;padding:28px;color:#8b2525;max-width:640px;margin:24px auto;line-height:1.5';
+      const heading = w.document.createElement('h2');
+      heading.textContent = 'Gagal membuat PDF';
+      const detail = w.document.createElement('p');
+      detail.textContent = message;
+      const retry = w.document.createElement('p');
+      retry.textContent = 'Silakan tutup tab ini, periksa koneksi internet, lalu coba cetak kembali.';
+      panel.append(heading, detail, retry);
+      body.appendChild(panel);
+    } catch {}
+    console.error('PDF generation error', error);
+  }
 }
 export async function openProcurementPrint(db, id, preopenedWindow=null) {
   const w=preopenedWindow||reservePrintWindow('Menyiapkan surat pesanan...','Izinkan pop-up browser untuk mencetak dokumen.');
-  if(preopenedWindow){w.document.open();w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Menyiapkan Surat Pesanan</title></head><body style="font:16px Arial;padding:32px">Menyiapkan Surat Pesanan...</body></html>');w.document.close();}
-  try{const html=await buildProcurementHtml(db,id);w.document.open();w.document.write(html);w.document.close();printDocumentWhenReady(w);}
+  try{const html=await buildProcurementHtml(db,id);await printDocumentWhenReady(w,html);}
   catch(error){w.close();throw error;}
 }
 
@@ -985,7 +1012,6 @@ export async function openAllDocumentsPrint(db,id,preopenedWindow=null){
 .combined-part-3 .premium-work-page .premium-price-summary{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;margin-top:auto!important}
 ` +
 'img{max-width:100%;}</style></head><body>'+bodyText+'</body></html>';
-  w.document.open();w.document.write(html);w.document.close();
-  printDocumentWhenReady(w);
+  await printDocumentWhenReady(w,html);
   }catch(error){try{w.document.open();w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Gagal menyiapkan dokumen</title></head><body style="font:16px Arial;padding:32px;color:#8b2525"><h2>Gagal menyiapkan seluruh dokumen</h2><p>'+String(error?.message||error).replace(/[&<>\"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[ch]))+'</p><p>Tutup tab ini dan coba kembali.</p></body></html>');w.document.close();}catch{}throw error;}
 }
