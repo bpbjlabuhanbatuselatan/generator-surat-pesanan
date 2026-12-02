@@ -1,6 +1,6 @@
 import {useEffect,useId,useMemo,useState} from 'react';
 import {createClient} from '@supabase/supabase-js';
-import { analyzeProviderEfficiency, defaultEfficiencySettings, mergeEfficiencySettings, normalizeProviderName } from './efficiencyAnalysis.js';
+import { analyzeProviderEfficiency, defaultEfficiencySettings, mergeEfficiencySettings } from './efficiencyAnalysis.js';
 const openProcurementPrint=(...args)=>import('./printDocumentV3.js').then(m=>m.openProcurementPrint(...args));
 const openReviewPrint=(...args)=>import('./printDocumentV3.js').then(m=>m.openReviewPrint(...args));
 const openCoordinationPrint=(...args)=>import('./printDocumentV3.js').then(m=>m.openCoordinationPrint(...args));
