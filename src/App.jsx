@@ -1,6 +1,7 @@
 import {useEffect,useId,useMemo,useState} from 'react';
 import {createClient} from '@supabase/supabase-js';
 import { analyzeProviderEfficiency, defaultEfficiencySettings, mergeEfficiencySettings } from './efficiencyAnalysis.js';
+import { calculateItemHps } from './priceCalculation.js';
 const openProcurementPrint=(...args)=>import('./printDocumentV3.js').then(m=>m.openProcurementPrint(...args));
 const openReviewPrint=(...args)=>import('./printDocumentV3.js').then(m=>m.openReviewPrint(...args));
 const openCoordinationPrint=(...args)=>import('./printDocumentV3.js').then(m=>m.openCoordinationPrint(...args));
@@ -269,7 +270,7 @@ function App(){
   finally{B(false)}
  }
  const set=(k,v)=>F(old=>({...old,[k]:v}));
- const itemHps=useMemo(()=>items.map((x,i)=>{const vals=providers.filter(v=>Number(v.product_index||0)===i).map(v=>rupiahNumber(v.harga_satuan)).filter(n=>n>0);return vals.length?Math.round(vals.reduce((a,b)=>a+b,0)/vals.length):rupiahNumber(x.harga_satuan)}),[items,providers]);
+ const itemHps=useMemo(()=>items.map((x,i)=>calculateItemHps(x,providers,i).unitPrice),[items,providers]);
  const total=useMemo(()=>items.reduce((s,x,i)=>s+(Number(x.volume)||0)*itemHps[i],0),[items,itemHps]);
  const filtered=useMemo(()=>rows.filter(x=>[x.nama_paket,x.nama_opd_snapshot,x.kode_rup,x.nomor_surat].some(v=>(v||'').toLowerCase().includes(search.toLowerCase()))),[rows,search]);
  const isArchived=x=>x.status==='arsip';
