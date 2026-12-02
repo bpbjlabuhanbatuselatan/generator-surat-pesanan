@@ -291,8 +291,8 @@ export async function renderDocumentPdf(win, sourceHtml) {
         }
 
         // Make A4 pages directly from canvas images. This avoids converting
-        // intermediary PDFs back through PDFDocument.load (which can reject
-        // browser/iframe-produced bytes as NaN in some mobile runtimes).
+        // intermediary PDF byte arrays. This also avoids the NaN conversion
+        // error seen with the previous PDF merge step on mobile browsers.
         const a4SliceHeight = Math.max(1, Math.round(canvas.width * 297 / 210));
         const totalSlices = Math.ceil(canvas.height / a4SliceHeight);
         const context = canvas.getContext('2d');
