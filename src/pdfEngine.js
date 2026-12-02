@@ -289,11 +289,36 @@ export async function renderDocumentPdf(win, sourceHtml) {
         }
 
         const partBlob = await worker.toPdf().outputPdf('blob');
-        if (!(partBlob instanceof Blob) || partBlob.size < 1000) {
-          throw new Error('Gagal membentuk PDF pada halaman ' + (index + 1) + '.');
+
+        // The PDF library runs inside the render iframe. A Blob created in
+        // that iframe belongs to another JavaScript realm, so instanceof
+        // Blob in the parent page can reject valid cross-frame Blob objects.
+        if (!partBlob ||
+            typeof partBlob.size !== 'number' ||
+            typeof partBlob.arrayBuffer !== 'function') {
+          const type = partBlob && typeof partBlob.type === 'string' ? partBlob.type : 'unknown';
+          const constructorName = partBlob?.constructor?.name || typeof partBlob;
+          throw new Error(
+            'Mesin PDF tidak menghasilkan data Blob yang valid pada halaman ' +
+            (index + 1) + ' (tipe: ' + type + ', objek: ' + constructorName + ').'
+          );
+        }
+        if (partBlob.size < 1000) {
+          throw new Error(
+            'Ukuran PDF halaman ' + (index + 1) + ' terlalu kecil (' +
+            partBlob.size + ' byte). Render dihentikan agar PDF kosong tidak diberikan.'
+          );
         }
 
         const partBytes = new Uint8Array(await partBlob.arrayBuffer());
+        if (partBytes.length < 5 ||
+            partBytes[0] !== 0x25 ||
+            partBytes[1] !== 0x50 ||
+            partBytes[2] !== 0x44 ||
+            partBytes[3] !== 0x46 ||
+            partBytes[4] !== 0x2D) {
+          throw new Error('Hasil render halaman ' + (index + 1) + ' bukan berkas PDF yang valid.');
+        }
         const partPdf = await PDFDocument.load(partBytes);
         const copiedPages = await mergedPdf.copyPages(partPdf, partPdf.getPageIndices());
         copiedPages.forEach(pdfPage => mergedPdf.addPage(pdfPage));
