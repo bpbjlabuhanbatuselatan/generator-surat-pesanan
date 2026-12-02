@@ -670,6 +670,9 @@ export async function buildReviewHtml(db,id){
     return Number.isFinite(number)&&number>0?number:0;
   };
   const analysisText=value=>String(value??'').trim().toLowerCase().replace(/\s+/g,' ');
+  // Supplier names may contain invisible Unicode spacing/punctuation differences
+  // across item references. Normalize identity separately from display/status text.
+  const analysisSupplierKey=value=>String(value??'').normalize('NFKC').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim().replace(/\\s+/g,' ');
   const analysisQty=good=>analysisNumber(good.volume);
   const analysisQuotesByItem=goods.map((good,index)=>validVendors.filter(v=>vendorIndex(v)===index).map(v=>{
     const detail=v.reference_detail||{};
@@ -686,7 +689,7 @@ export async function buildReviewHtml(db,id){
     const priority=String(detail.prioritas||'Belum dicantumkan');
     const kind=String(detail.jenis_produk||'Belum diverifikasi');
     const tkdn=analysisNumber(detail.nilai_tkdn);
-    return {provider:v,name:String(v.nama_penyedia||'Nama penyedia belum diisi').trim(),key:analysisText(v.nama_penyedia),detail,price,quantity,total:price>0&&quantity>0?price*quantity:0,spec,specOk,eligible,rejected,reviewLabel,productLabel,priority,kind,tkdn};
+    return {provider:v,name:String(v.nama_penyedia||'Nama penyedia belum diisi').trim(),key:analysisSupplierKey(v.nama_penyedia),detail,price,quantity,total:price>0&&quantity>0?price*quantity:0,spec,specOk,eligible,rejected,reviewLabel,productLabel,priority,kind,tkdn};
   }));
   const analysisSuppliers=[];
   analysisQuotesByItem.flat().forEach(quote=>{
