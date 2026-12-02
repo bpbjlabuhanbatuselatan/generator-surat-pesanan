@@ -647,6 +647,90 @@ export async function buildReviewHtml(db,id){
     return '<section class="page work-page premium-work-page"><div class="premium-work-top"><div><div class="premium-eyebrow">DOKUMEN HASIL PEMERIKSAAN · E-PURCHASING</div><h2>KERTAS KERJA REVIU PRODUK</h2></div><div class="premium-product-index">PRODUK '+String(i+1).padStart(2,'0')+'</div></div><div class="premium-product-name">'+esc(g.nama_barang||'Nama produk belum diisi')+'</div><div class="premium-package-line"><span>'+esc(d.nama_paket||'—')+'</span><span>'+esc(d.nama_opd_snapshot||'—')+'</span></div><div class="premium-product-layout"><div class="premium-product-data"><div class="premium-section-title">IDENTITAS & HASIL PEMERIKSAAN</div><div class="premium-facts"><div><small>Kategori kebutuhan</small><i>:</i><b>'+esc(g.kategori_kebutuhan||'—')+'</b></div><div><small>Kategori katalog</small><i>:</i><b>'+esc(g.kategori_katalog||'—')+'</b></div><div><small>Hasil pemeriksaan PPBJ</small><i>:</i><b>'+esc(categoryLabel)+'</b></div><div><small>Volume</small><i>:</i><b>'+esc(g.volume)+' '+esc(g.satuan)+'</b></div><div><small>Spesifikasi</small><i>:</i><b>'+esc(g.spesifikasi||'—')+'</b></div><div><small>Pagu DPA/RKA</small><i>:</i><b>'+rp(g.pagu_dpa_rka)+'</b></div><div><small>HPS satuan</small><i>:</i><b>'+rp(g.harga_satuan)+'</b></div></div></div><div class="premium-product-image">'+(g.foto_signed_url?'<img src="'+esc(g.foto_signed_url)+'" alt="'+esc(g.nama_barang)+'">':'<div class="premium-no-photo">FOTO PRODUK<br>TIDAK TERSEDIA</div>')+'</div></div><div class="premium-product-note"><strong>CATATAN / INDIKASI PEMERIKSAAN</strong><p>'+esc(g.catatan_kategori||'Belum ada catatan pemeriksaan untuk produk ini.')+'</p></div><div class="premium-section-title premium-reference-heading">REFERENSI PENYEDIA & KEWAJARAN HARGA <span>'+refs.length+' PENYEDIA</span></div><div class="premium-provider-grid-wrap'+(refs.length===3?' provider-count-3':'')+'">'+(providerCards||'<div class="empty-reference">Belum ada referensi penyedia untuk produk ini.</div>')+'</div><div class="premium-price-summary"><div><small>RATA-RATA REFERENSI</small><b>'+rp(hps)+'</b></div><div><small>HPS SATUAN PRODUK</small><b>'+rp(hps)+'</b></div><div><small>JUMLAH REFERENSI</small><b>'+refs.length+' Penyedia</b></div></div><div class="premium-work-foot">Pemeriksaan berdasarkan spesifikasi, kewajaran harga, prioritas PDN/TKDN, dan bukti katalog yang tersedia. Penetapan akhir dilakukan oleh Pejabat Pengadaan.</div></section>';
   }).join('');
 
+  // Analisis otomatis penyedia: seluruh angka diturunkan dari detail barang dan referensi yang tersimpan.
+  // Ongkir tidak disimpan pada struktur data saat ini, sehingga tidak pernah diasumsikan nol atau direka.
+  const analysisNumber=value=>{
+    if(typeof value==='number')return Number.isFinite(value)&&value>0?value:0;
+    const raw=String(value??'').trim();
+    if(!raw)return 0;
+    const normalized=raw.replace(/[^\d,.-]/g,'').replace(/\./g,'').replace(',','.');
+    const number=Number(normalized);
+    return Number.isFinite(number)&&number>0?number:0;
+  };
+  const analysisText=value=>String(value??'').trim().toLowerCase().replace(/\s+/g,' ');
+  const analysisQty=good=>analysisNumber(good.volume);
+  const analysisQuotesByItem=goods.map((good,index)=>validVendors.filter(v=>vendorIndex(v)===index).map(v=>{
+    const detail=v.reference_detail||{};
+    const price=analysisNumber(detail.harga_satuan);
+    const quantity=analysisQty(good);
+    const spec=analysisText(detail.kesesuaian);
+    const productReview=analysisText(good.hasil_kategori);
+    const providerReview=analysisText(detail.hasil_kategori_penyedia);
+    const specOk=spec==='sesuai';
+    const rejected=productReview==='tidak_sesuai'||providerReview==='tidak_sesuai'||spec==='tidak sesuai';
+    const eligible=price>0&&quantity>0&&specOk&&!rejected;
+    const reviewLabel=({sesuai:'Sesuai',tidak_sesuai:'Tidak sesuai',perlu_klarifikasi:'Perlu klarifikasi'})[providerReview]||'Belum diverifikasi';
+    const productLabel=({sesuai:'Sesuai',tidak_sesuai:'Tidak sesuai',perlu_dilengkapi:'Perlu dilengkapi',tidak_diperiksa:'Tidak diperiksa'})[productReview]||'Belum diverifikasi';
+    const priority=String(detail.prioritas||'Belum dicantumkan');
+    const kind=String(detail.jenis_produk||'Belum diverifikasi');
+    const tkdn=analysisNumber(detail.nilai_tkdn);
+    return {provider:v,name:String(v.nama_penyedia||'Nama penyedia belum diisi').trim(),key:analysisText(v.nama_penyedia),detail,price,quantity,total:price>0&&quantity>0?price*quantity:0,spec,specOk,eligible,rejected,reviewLabel,productLabel,priority,kind,tkdn};
+  }));
+  const analysisSuppliers=[];
+  analysisQuotesByItem.flat().forEach(quote=>{
+    if(!quote.key)return;
+    let group=analysisSuppliers.find(x=>x.key===quote.key);
+    if(!group){group={key:quote.key,name:quote.name,quotes:[]};analysisSuppliers.push(group);}
+    group.quotes.push(quote);
+  });
+  const singleSupplierOptions=analysisSuppliers.map(group=>{
+    const picks=goods.map((good,index)=>analysisQuotesByItem[index].filter(q=>q.key===group.key&&q.eligible).sort((a,b)=>a.price-b.price)[0]||null);
+    const complete=goods.length>0&&picks.every(Boolean);
+    return {name:group.name,picks,complete,total:complete?picks.reduce((sum,q)=>sum+q.total,0):0,transactions:complete?1:0};
+  }).filter(x=>x.complete).sort((a,b)=>a.total-b.total);
+  const mixedPicks=goods.map((good,index)=>analysisQuotesByItem[index].filter(q=>q.eligible).sort((a,b)=>a.price-b.price)[0]||null);
+  const mixedComplete=goods.length>0&&mixedPicks.every(Boolean);
+  const mixedSuppliers=mixedComplete?[...new Set(mixedPicks.map(q=>q.key))]:[];
+  const mixedTotal=mixedComplete?mixedPicks.reduce((sum,q)=>sum+q.total,0):0;
+  const bestSingle=singleSupplierOptions[0]||null;
+  const mixedSupplierCount=mixedSuppliers.length;
+  const totalQuotedRows=analysisQuotesByItem.reduce((sum,list)=>sum+list.length,0);
+  const priorityPdnCount=analysisQuotesByItem.flat().filter(q=>analysisText(q.priority)==='pdn').length;
+  const tkdnRecordedCount=analysisQuotesByItem.flat().filter(q=>analysisText(q.kind).includes('tkdn')&&q.tkdn>0).length;
+  const technicalUnverifiedCount=analysisQuotesByItem.flat().filter(q=>!q.specOk&&!q.rejected).length;
+  const amountLabel=value=>rp(value);
+  const perItemAnalysisRows=goods.map((good,index)=>{
+    const quotes=analysisQuotesByItem[index];
+    if(!quotes.length)return '<tr><td class="auto-center">'+(index+1)+'</td><td>'+esc(good.nama_barang||'—')+'</td><td colspan="6" class="auto-muted">Belum ada referensi penyedia untuk barang ini.</td></tr>';
+    return quotes.map((q,j)=>{
+      const volume=String(good.volume??'—')+' '+String(good.satuan??'');
+      const pdnTkdn=q.priority+' · '+q.kind+(q.tkdn>0?' · TKDN '+String(q.detail.nilai_tkdn)+'%':'');
+      return '<tr><td class="auto-center">'+(j===0?index+1:'')+'</td><td>'+(j===0?esc(good.nama_barang||'—'):'')+'</td><td>'+esc(q.name)+'<br><small>Lokasi: '+esc(q.detail.lokasi||q.provider.alamat||'Belum dicantumkan')+'</small></td><td class="auto-money">'+(q.price>0?amountLabel(q.price):'Belum diisi')+'</td><td>'+esc(volume)+'</td><td class="auto-money">'+(q.total>0?amountLabel(q.total):'—')+'</td><td>'+esc(q.detail.kesesuaian||'Belum diisi')+'<br><small>'+esc(q.productLabel)+' / '+esc(q.reviewLabel)+'</small></td><td>'+esc(pdnTkdn)+'</td></tr>';
+    }).join('');
+  }).join('');
+  const singleScenarioRows=singleSupplierOptions.slice(0,5).map((option,index)=>'<tr><td>'+(index+1)+'</td><td>'+esc(option.name)+'</td><td class="auto-center">1</td><td class="auto-money">'+amountLabel(option.total)+'</td><td>Seluruh '+goods.length+' barang memiliki referensi harga dan kesesuaian.</td></tr>').join('');
+  const mixedScenarioRow=mixedComplete?'<tr><td>'+(singleSupplierOptions.length+1)+'</td><td>Kombinasi per barang</td><td class="auto-center">'+mixedSupplierCount+'</td><td class="auto-money">'+amountLabel(mixedTotal)+'</td><td>'+mixedPicks.map((q,index)=>esc(goods[index].nama_barang||'Barang '+(index+1))+': '+esc(q.name)).join('<br>')+'</td></tr>':'';
+  const scenarioRows=(singleScenarioRows+mixedScenarioRow)||'<tr><td colspan="5" class="auto-muted">Belum tersedia alternatif dengan cakupan dan data harga yang cukup untuk dihitung secara menyeluruh.</td></tr>';
+  const mixBreakdownRows=mixedComplete?mixedPicks.map((q,index)=>'<tr><td>'+(index+1)+'</td><td>'+esc(goods[index].nama_barang||'—')+'</td><td>'+esc(q.name)+'</td><td class="auto-money">'+amountLabel(q.price)+'</td><td>'+esc(goods[index].volume??'—')+' '+esc(goods[index].satuan??'')+'</td><td class="auto-money">'+amountLabel(q.total)+'</td></tr>').join(''):'<tr><td colspan="6" class="auto-muted">Kombinasi menyeluruh belum dapat dihitung karena masih ada barang tanpa referensi yang memenuhi kriteria perhitungan.</td></tr>';
+  const oneVsMixSaving=bestSingle&&mixedComplete?Math.max(0,bestSingle.total-mixedTotal):0;
+  const analysisSeed=(String(d.nama_paket||'')+goods.length+totalQuotedRows).split('').reduce((sum,ch)=>sum+ch.charCodeAt(0),0)%3;
+  const analysisOpeners=['Dari hasil pemetaan referensi yang tersimpan,','Setelah membandingkan penawaran untuk setiap barang,','Berdasarkan rekapitulasi harga dan pemeriksaan teknis yang tersedia,'];
+  let automaticConclusion='';
+  if(!goods.length||!totalQuotedRows){
+    automaticConclusion='Data barang atau referensi penyedia belum memadai untuk membentuk perbandingan biaya. Lengkapi referensi harga dan hasil pemeriksaan pada data yang sudah tersedia sebelum menggunakan kesimpulan perbandingan.';
+  }else if(!mixedComplete){
+    automaticConclusion=analysisOpeners[analysisSeed]+' belum seluruh barang memiliki referensi yang sekaligus mempunyai harga, volume, dan status kesesuaian yang dapat digunakan. Oleh karena itu, sistem belum menetapkan alternatif total satu penyedia maupun kombinasi beberapa penyedia. Referensi yang ada tetap ditampilkan sebagai bahan pemeriksaan lanjutan.';
+  }else if(mixedSupplierCount===1){
+    automaticConclusion=analysisOpeners[analysisSeed]+' '+esc(mixedPicks[0].name)+' merupakan alternatif dengan subtotal barang terendah pada seluruh barang yang dapat dibandingkan, dengan nilai '+amountLabel(mixedTotal)+'. Alternatif ini mencakup '+goods.length+' barang melalui satu penyedia, sehingga estimasi jumlah penyedia/pesanan lebih sederhana. Kesimpulan efisiensi akhir tetap perlu memperhatikan biaya pengiriman, waktu pemenuhan, dan bukti ketersediaan yang belum seluruhnya tercatat.';
+  }else if(bestSingle&&oneVsMixSaving>0){
+    automaticConclusion=analysisOpeners[analysisSeed]+' kombinasi beberapa penyedia menghasilkan subtotal barang '+amountLabel(oneVsMixSaving)+' lebih rendah daripada alternatif satu penyedia terendah ('+amountLabel(bestSingle.total)+' dibanding '+amountLabel(mixedTotal)+'). Namun, kombinasi tersebut melibatkan '+mixedSupplierCount+' penyedia/pesanan, sedangkan alternatif satu penyedia hanya 1. Selisih tersebut belum dapat dinyatakan sebagai penghematan akhir karena biaya pengiriman dan biaya tambahan belum tersedia untuk dibandingkan.';
+  }else if(bestSingle){
+    automaticConclusion=analysisOpeners[analysisSeed]+' alternatif satu penyedia terendah adalah '+esc(bestSingle.name)+' dengan subtotal '+amountLabel(bestSingle.total)+'. Kombinasi harga terendah per barang melibatkan '+mixedSupplierCount+' penyedia dengan subtotal '+amountLabel(mixedTotal)+'. Perbedaan biaya barang tidak menunjukkan keunggulan yang material berdasarkan data saat ini; jumlah pesanan, pengiriman, ketersediaan, dan pemenuhan tetap perlu dipertimbangkan.';
+  }else{
+    automaticConclusion=analysisOpeners[analysisSeed]+' belum ditemukan satu penyedia yang mempunyai referensi memenuhi kriteria untuk seluruh barang. Alternatif kombinasi per barang membentuk subtotal '+amountLabel(mixedTotal)+' melalui '+mixedSupplierCount+' penyedia. Alternatif ini dapat menjadi bahan pertimbangan, tetapi perlu menilai tambahan pengiriman, koordinasi, serta jadwal pemenuhan sebelum keputusan ditetapkan.';
+  }
+  const missingShipping='Biaya pengiriman dan biaya tambahan tidak tercatat pada data paket saat ini; seluruh total pada tabel merupakan subtotal harga barang dan belum termasuk ongkir.';
+  const automaticAnalysisHtml='<section class="page automatic-analysis-page"><div class="auto-analysis-kicker">ANALISIS OTOMATIS · BERDASARKAN DATA YANG TERSIMPAN</div><h2>ANALISIS PERBANDINGAN PENYEDIA</h2><p class="auto-analysis-lead">Perhitungan dibuat otomatis dari referensi penyedia per barang, volume, harga satuan, serta status pemeriksaan yang tersedia. Tidak ada kolom analisis tambahan yang perlu diisi.</p><div class="auto-analysis-facts"><div><span>JUMLAH BARANG</span><b>'+goods.length+'</b></div><div><span>REFERENSI PENYEDIA</span><b>'+totalQuotedRows+'</b></div><div><span>ALTERNATIF SATU PENYEDIA LENGKAP</span><b>'+singleSupplierOptions.length+'</b></div><div><span>ALTERNATIF KOMBINASI</span><b>'+(mixedComplete?mixedSupplierCount+' penyedia':'Belum lengkap')+'</b></div></div><h3>01 · PERBANDINGAN HARGA PER BARANG</h3><table class="auto-analysis-table"><thead><tr><th>No.</th><th>Nama barang</th><th>Penyedia / lokasi</th><th>Harga satuan</th><th>Volume</th><th>Subtotal</th><th>Kesesuaian / hasil periksa</th><th>PDN / TKDN</th></tr></thead><tbody>'+perItemAnalysisRows+'</tbody></table><p class="auto-analysis-note">'+missingShipping+'</p><h3>02 · PERBANDINGAN SKENARIO PENGADAAN</h3><table class="auto-analysis-table"><thead><tr><th>No.</th><th>Skenario / penyedia</th><th>Estimasi penyedia / pesanan</th><th>Subtotal barang</th><th>Cakupan dan catatan</th></tr></thead><tbody>'+scenarioRows+'</tbody></table><h3>03 · RINCIAN KOMBINASI HARGA TERENDAH PER BARANG</h3><table class="auto-analysis-table"><thead><tr><th>No.</th><th>Barang</th><th>Alternatif penyedia</th><th>Harga satuan</th><th>Volume</th><th>Subtotal</th></tr></thead><tbody>'+mixBreakdownRows+'</tbody></table><h3>04 · PERTIMBANGAN EFISIENSI DAN KELENGKAPAN DATA</h3><div class="auto-analysis-observations"><p><b>Jumlah transaksi/pesanan:</b> estimasi dihitung berdasarkan jumlah penyedia berbeda dalam skenario; satu penyedia diasumsikan satu pesanan, dan pelaksanaannya tetap perlu dikonfirmasi.</p><p><b>Pengiriman:</b> '+missingShipping+'</p><p><b>Spesifikasi:</b> alternatif hitung hanya memasukkan referensi yang berstatus kesesuaian “Sesuai”, memiliki harga dan volume, serta tidak ditandai “Tidak Sesuai”. '+(technicalUnverifiedCount?technicalUnverifiedCount+' referensi lain masih memerlukan verifikasi teknis atau data pendukung.':'Tidak ditemukan referensi tambahan yang ditandai perlu verifikasi teknis pada kolom kesesuaian.')+'</p><p><b>PDN/TKDN:</b> label prioritas PDN tercatat pada '+priorityPdnCount+' referensi; nilai TKDN numerik tercantum pada '+tkdnRecordedCount+' referensi. Angka/status ini ditampilkan sesuai data masukan dan tidak menggantikan pemeriksaan sertifikat atau bukti produk. Informasi UMKM tidak tersedia pada data referensi penyedia yang digunakan.</p></div><h3>05 · KESIMPULAN DAN REKOMENDASI HASIL REVIU</h3><div class="auto-analysis-conclusion"><p>'+automaticConclusion+'</p><small>Hasil ini merupakan analisis perbandingan awal berdasarkan data yang tersimpan, bukan penetapan pemenang atau keputusan pemilihan penyedia. Pejabat Pengadaan tetap melakukan pemeriksaan bukti dan menetapkan keputusan sesuai ketentuan yang berlaku.</small></div></section>';
   const meta=[
     ['Nomor',((Array.isArray(r.hasil_reviu)&&r.hasil_reviu[0]?.nomor_berita_acara)||'—')],
     ['Tanggal',date(r.tanggal_reviu||d.tanggal_surat)],
@@ -979,8 +1063,43 @@ export async function buildReviewHtml(db,id){
   display:block!important;font-size:4.6pt!important;line-height:1.12!important;overflow-wrap:anywhere!important;
   word-break:break-all!important;white-space:normal!important
 }
+
+/* Automatic supplier analysis: isolated to the additional BA Reviu page only */
+.automatic-analysis-page{font-family:"Cambria",serif!important;color:#24384d!important;padding:1mm 0 2mm!important}
+.auto-analysis-kicker{font:800 7pt Arial,sans-serif!important;letter-spacing:1.15px!important;color:#8a7045!important;margin:0 0 1.5mm!important}
+.automatic-analysis-page h2{font:800 16pt Arial,sans-serif!important;letter-spacing:.1px!important;color:#17365d!important;margin:0 0 1.5mm!important;padding:0 0 2mm!important;border-bottom:1mm solid #c4a15b!important}
+.auto-analysis-lead{font-size:8.2pt!important;line-height:1.3!important;color:#5b6e82!important;margin:0 0 3mm!important}
+.automatic-analysis-page h3{font:800 8pt Arial,sans-serif!important;letter-spacing:.3px!important;color:#17365d!important;margin:3mm 0 1.3mm!important;padding:0 0 1mm!important;border-bottom:.35mm solid #c4a15b!important;break-after:avoid!important;page-break-after:avoid!important}
+.auto-analysis-facts{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:1.5mm!important;margin:0 0 2mm!important}
+.auto-analysis-facts>div{min-width:0!important;padding:1.7mm!important;border:.25mm solid #d8e1ea!important;border-radius:1mm!important;background:#f6f8fb!important}
+.auto-analysis-facts span{display:block!important;font:700 5.8pt Arial,sans-serif!important;color:#758397!important;line-height:1.2!important}
+.auto-analysis-facts b{display:block!important;font:800 12pt Arial,sans-serif!important;color:#17365d!important;margin-top:.6mm!important;overflow-wrap:anywhere!important}
+.auto-analysis-table{width:100%!important;border-collapse:collapse!important;table-layout:fixed!important;font-size:6.8pt!important;line-height:1.2!important;margin:0 0 1.5mm!important}
+.auto-analysis-table th,.auto-analysis-table td{border:.25mm solid #cbd5df!important;padding:1.1mm 1mm!important;vertical-align:top!important;overflow-wrap:anywhere!important;word-break:normal!important}
+.auto-analysis-table th{background:#17365d!important;color:#fff!important;font:700 6.3pt Arial,sans-serif!important;text-align:center!important}
+.auto-analysis-table tbody tr{break-inside:avoid!important;page-break-inside:avoid!important}
+.auto-analysis-table tbody tr:nth-child(even){background:#f7f9fb!important}
+.auto-analysis-table small{font-size:5.8pt!important;color:#697b8d!important}
+.auto-analysis-table .auto-center{text-align:center!important}
+.auto-analysis-table .auto-money{text-align:right!important;white-space:nowrap!important;font-variant-numeric:tabular-nums!important}
+.auto-analysis-table .auto-muted{color:#788697!important;font-style:italic!important;text-align:center!important}
+.auto-analysis-note{font-size:6.5pt!important;line-height:1.2!important;color:#765b2b!important;background:#fbf8f0!important;border-left:.8mm solid #c4a15b!important;padding:1.5mm 2mm!important;margin:1.5mm 0 2mm!important}
+.auto-analysis-observations{padding:1.8mm 2.2mm!important;background:#f7f9fb!important;border:.25mm solid #d9e2eb!important;border-radius:1mm!important}
+.auto-analysis-observations p{font-size:7pt!important;line-height:1.25!important;color:#33485d!important;margin:0 0 1.2mm!important}
+.auto-analysis-observations p:last-child{margin-bottom:0!important}
+.auto-analysis-conclusion{padding:2.4mm 3mm!important;background:#f5f8fb!important;border:.35mm solid #cbd8e5!important;border-left:1mm solid #c4a15b!important;border-radius:1.3mm!important;break-inside:avoid!important;page-break-inside:avoid!important}
+.auto-analysis-conclusion p{font-size:8pt!important;line-height:1.35!important;font-weight:600!important;color:#203b56!important;margin:0!important}
+.auto-analysis-conclusion small{display:block!important;font-size:6.6pt!important;line-height:1.25!important;color:#6c7b8b!important;margin-top:1.5mm!important;padding-top:1.2mm!important;border-top:.2mm solid #dce4ec!important}
+@media print{
+ .automatic-analysis-page{break-after:page!important;page-break-after:always!important}
+ .auto-analysis-table thead{display:table-header-group!important}
+ .auto-analysis-table tr,.auto-analysis-conclusion{break-inside:avoid!important;page-break-inside:avoid!important}
+}
+@media screen{
+ .automatic-analysis-page{width:210mm!important;min-height:297mm!important;margin:10mm auto!important;padding:15mm 15mm 18mm 20mm!important;box-sizing:border-box!important;box-shadow:0 2px 12px #0002!important}
+}
 `+'</style></head><body>'+
-  '<section class="page"><h1 class="doc-title">BERITA ACARA REVIU DOKUMEN PERSIAPAN PENGADAAN E-PURCHASING</h1><table class="meta">'+meta+'</table><table class="data-table"><colgroup><col style="width:6%"><col style="width:23%"><col style="width:43%"><col style="width:28%"></colgroup><thead><tr><th>No.</th><th>Tinjauan</th><th>Hasil rekomendasi Pejabat Pengadaan</th><th>Tanggapan</th></tr></thead><tbody>'+rows+'</tbody></table><h3>Rekomendasi Hasil Reviu</h3><p>'+esc(recommendation)+'</p><h3>Catatan</h3><p>'+esc(notes)+'</p></section>'+productWorkPages+fourPartReviewHtml+reviewAttachmentsHtml+'</body></html>';
+  '<section class="page"><h1 class="doc-title">BERITA ACARA REVIU DOKUMEN PERSIAPAN PENGADAAN E-PURCHASING</h1><table class="meta">'+meta+'</table><table class="data-table"><colgroup><col style="width:6%"><col style="width:23%"><col style="width:43%"><col style="width:28%"></colgroup><thead><tr><th>No.</th><th>Tinjauan</th><th>Hasil rekomendasi Pejabat Pengadaan</th><th>Tanggapan</th></tr></thead><tbody>'+rows+'</tbody></table><h3>Rekomendasi Hasil Reviu</h3><p>'+esc(recommendation)+'</p><h3>Catatan</h3><p>'+esc(notes)+'</p></section>'+automaticAnalysisHtml+productWorkPages+fourPartReviewHtml+reviewAttachmentsHtml+'</body></html>';
   return html;
 }
 export async function openReviewPrint(db,id,preopenedWindow=null){
