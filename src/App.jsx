@@ -1,7 +1,7 @@
 import {useEffect,useId,useMemo,useState} from 'react';
 import {createClient} from '@supabase/supabase-js';
 import { analyzeProviderEfficiency, defaultEfficiencySettings, mergeEfficiencySettings } from './efficiencyAnalysis.js';
-import { calculateItemHps } from './priceCalculation.js';
+import { calculateItemHps, shouldRecalculateHps } from './priceCalculation.js';
 const openProcurementPrint=(...args)=>import('./printDocumentV3.js').then(m=>m.openProcurementPrint(...args));
 const openReviewPrint=(...args)=>import('./printDocumentV3.js').then(m=>m.openReviewPrint(...args));
 const openCoordinationPrint=(...args)=>import('./printDocumentV3.js').then(m=>m.openCoordinationPrint(...args));
@@ -270,8 +270,10 @@ function App(){
   finally{B(false)}
  }
  const set=(k,v)=>F(old=>({...old,[k]:v}));
- const itemHps=useMemo(()=>items.map((x,i)=>calculateItemHps(x,providers,i).unitPrice),[items,providers]);
- const total=useMemo(()=>items.reduce((s,x,i)=>s+(Number(x.volume)||0)*itemHps[i],0),[items,itemHps]);
+ const recalculateHps=shouldRecalculateHps({status:form.status,isNew:!editId});
+ const itemHps=useMemo(()=>items.map((x,i)=>recalculateHps?calculateItemHps(x,providers,i).unitPrice:rupiahNumber(x.harga_satuan)),[items,providers,recalculateHps]);
+ const calculatedTotal=useMemo(()=>items.reduce((s,x,i)=>s+(Number(x.volume)||0)*itemHps[i],0),[items,itemHps]);
+ const total=editId&&!recalculateHps?rupiahNumber(form.nilai_hps):calculatedTotal;
  const filtered=useMemo(()=>rows.filter(x=>[x.nama_paket,x.nama_opd_snapshot,x.kode_rup,x.nomor_surat].some(v=>(v||'').toLowerCase().includes(search.toLowerCase()))),[rows,search]);
  const isArchived=x=>x.status==='arsip';
  const activeRows=filtered.filter(x=>page==='archive'?isArchived(x):!isArchived(x));
