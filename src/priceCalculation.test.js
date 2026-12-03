@@ -58,3 +58,15 @@ test('draft fixture uses only suitable product references for Penggandaan', () =
     unitPrice: 325, method: 'rata-rata_referensi_sesuai', sourceCount: 2, excludedCount: 1
   });
 });
+
+test('PDF-shaped provider records exclude PPBJ-rejected reference but retain unchecked reference', () => {
+  const item = { harga_satuan: 383, volume: '3064' };
+  const providers = [
+    { nama_penyedia: 'Bokar Tanjung', reference_detail: { product_index: 0, harga_satuan: 300, kesesuaian: 'Sesuai', hasil_kategori_penyedia: 'perlu_klarifikasi' } },
+    { nama_penyedia: 'Halmahera Printing', reference_detail: { product_index: 0, harga_satuan: 350, kesesuaian: 'Sesuai', hasil_kategori_penyedia: 'sesuai' } },
+    { nama_penyedia: 'Sajiwa Harsa Adikara', reference_detail: { product_index: 0, harga_satuan: 500, kesesuaian: 'Sesuai', hasil_kategori_penyedia: 'tidak_sesuai' } }
+  ];
+  assert.deepEqual(calculateItemHps(item, providers, 0), {
+    unitPrice: 325, method: 'rata-rata_referensi_sesuai', sourceCount: 2, excludedCount: 1
+  });
+});
