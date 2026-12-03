@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calculateItemHps, calculateHps } from './priceCalculation.js';
+import { calculateItemHps, calculateHps, shouldRecalculateHps } from './priceCalculation.js';
 
 test('only averages positive quotes explicitly marked suitable', () => {
   const item = { harga_satuan: '900', volume: '2' };
@@ -35,4 +35,26 @@ test('calculates total HPS using the same unit-price logic', () => {
   );
   assert.equal(result.total, 1700);
   assert.deepEqual(result.rows.map(row => row.subtotal), [1400, 300]);
+});
+
+
+test('recalculates only new documents and saved drafts', () => {
+  assert.equal(shouldRecalculateHps({ isNew: true }), true);
+  assert.equal(shouldRecalculateHps({ status: 'draft' }), true);
+  assert.equal(shouldRecalculateHps({ status: 'arsip' }), false);
+  assert.equal(shouldRecalculateHps({ status: 'selesai' }), false);
+  assert.equal(shouldRecalculateHps({ status: 'siap_pdf' }), false);
+});
+
+
+test('draft fixture uses only suitable product references for Penggandaan', () => {
+  const item = { harga_satuan: '383', volume: '3064' };
+  const providers = [
+    { product_index: 0, kesesuaian: 'Sesuai', harga_satuan: '300' },
+    { product_index: 0, kesesuaian: 'Sesuai', harga_satuan: '350' },
+    { product_index: 0, kesesuaian: 'Sesuai', hasil_kategori_penyedia: 'tidak_sesuai', harga_satuan: '500' }
+  ];
+  assert.deepEqual(calculateItemHps(item, providers, 0), {
+    unitPrice: 325, method: 'rata-rata_referensi_sesuai', sourceCount: 2, excludedCount: 1
+  });
 });

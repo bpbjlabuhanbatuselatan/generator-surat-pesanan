@@ -1,4 +1,4 @@
-import { calculateItemHps } from './priceCalculation.js';
+import { calculateItemHps, shouldRecalculateHps } from './priceCalculation.js';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rupiah=v=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(Number(v||0));
 const number=v=>Number(String(v??0).replace(/[^\d.-]/g,''))||0;
@@ -57,7 +57,8 @@ export async function downloadHpsExcel(db,id){
  if(!goods.length)throw new Error('Belum ada rincian barang untuk dibuatkan lembar kerja.');
  const reviewArray=Array.isArray(review.hasil_reviu)?review.hasil_reviu:[],reviewMeta=reviewArray.find(x=>x&&x.judul===undefined)||reviewArray[0]||{},selectedIndex=Math.max(0,Number(reviewMeta.produk_usulan_index||0));
  const meta=goods.map(parseProductMeta);
- const hpsUnit=goods.map((item,i)=>calculateItemHps(item,vendors.map(v=>({...v,reference_detail:v.detail})),i).unitPrice);
+ const recalculateHps=shouldRecalculateHps({status:d.status,isNew:false});
+ const hpsUnit=goods.map((item,i)=>recalculateHps?calculateItemHps(item,vendors.map(v=>({...v,reference_detail:v.detail})),i).unitPrice:number(item.harga_satuan));
  const wb=new ExcelJS.Workbook();wb.creator='Generator Dokumen PBJ';wb.subject='Lembar Kerja Pengadaan';wb.created=new Date();wb.company='UKPBJ Kabupaten Labuhanbatu Selatan';
  // 01 — HPS
  const ws=wb.addWorksheet('01 HPS',{views:[{state:'normal',showGridLines:false,zoomScale:85,activeCell:'A1',topLeftCell:'A1',selection:[{sqref:'A1'}]}],pageSetup:{paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:1,margins:{left:.25,right:.25,top:.45,bottom:.45,header:.2,footer:.2}}});
