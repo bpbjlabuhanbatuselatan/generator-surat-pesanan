@@ -2,12 +2,12 @@ const digits = value => {
   if (typeof value === 'number') return Number.isFinite(value) && value > 0 ? value : 0;
   const raw = String(value ?? '').trim();
   if (!raw) return 0;
-  const parsed = Number(raw.replace(/[^\\d,-]/g, '').replace(/\\./g, '').replace(',', '.'));
+  const parsed = Number(raw.replace(/[^\d,-]/g, '').replace(/\./g, '').replace(',', '.'));
   return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
 };
 
 const normalized = value => String(value ?? '').trim().toLowerCase()
-  .normalize('NFKC').replace(/\\s+/g, ' ');
+  .normalize('NFKC').replace(/\s+/g, ' ');
 
 const isExplicitlyRejected = value => ['tidak sesuai', 'tidak_sesuai', 'ditolak', 'tidak layak']
   .includes(normalized(value));
