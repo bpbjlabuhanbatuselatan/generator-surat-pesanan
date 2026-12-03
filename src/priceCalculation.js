@@ -64,3 +64,7 @@ export function calculateHps(items = [], providers = []) {
     total: rows.reduce((sum, row) => sum + row.subtotal, 0)
   };
 }
+/** Existing non-draft documents retain their saved HPS; only new and draft documents recalculate. */
+export function shouldRecalculateHps({ status, isNew = false } = {}) {
+  return isNew === true || status === 'draft';
+}
