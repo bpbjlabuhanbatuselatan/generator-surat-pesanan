@@ -45,3 +45,16 @@ test('recalculates only new documents and saved drafts', () => {
   assert.equal(shouldRecalculateHps({ status: 'selesai' }), false);
   assert.equal(shouldRecalculateHps({ status: 'siap_pdf' }), false);
 });
+
+
+test('draft fixture uses only suitable product references for Penggandaan', () => {
+  const item = { harga_satuan: '383', volume: '3064' };
+  const providers = [
+    { product_index: 0, kesesuaian: 'Sesuai', harga_satuan: '300' },
+    { product_index: 0, kesesuaian: 'Sesuai', harga_satuan: '350' },
+    { product_index: 0, kesesuaian: 'Sesuai', hasil_kategori_penyedia: 'tidak_sesuai', harga_satuan: '500' }
+  ];
+  assert.deepEqual(calculateItemHps(item, providers, 0), {
+    unitPrice: 325, method: 'rata-rata_referensi_sesuai', sourceCount: 2, excludedCount: 1
+  });
+});
