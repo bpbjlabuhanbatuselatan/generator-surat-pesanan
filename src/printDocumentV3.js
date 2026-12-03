@@ -1,4 +1,5 @@
 import { analyzeProviderEfficiency, mergeEfficiencySettings } from './efficiencyAnalysis.js';
+import { calculateItemHps } from './priceCalculation.js';
 // Native browser print pipeline: preserve the original HTML/CSS layout and let
 // the browser's print compositor paginate it. No canvas slicing, PDF re-encoding,
 // Drive upload, or intermediate PDF files are involved.
@@ -220,9 +221,12 @@ export async function buildProcurementHtml(db, id) {
   const providerSummaryRows=goods.map((g,i)=>{const group=validVendors.filter(v=>vendorProductIndex(v)===i);if(!group.length)return '';const rows=group.map((v,j)=>'<tr><td>'+(j+1)+'</td><td>'+esc(g.nama_barang)+'</td><td>'+esc(v.nama_penyedia)+'</td><td>'+rp(v.reference_detail?.harga_satuan)+'</td><td>'+esc(v.reference_detail?.lokasi||'—')+'</td><td>'+esc(v.reference_detail?.kesesuaian||'Belum diisi')+'</td><td>'+esc(v.reference_detail?.prioritas||'Belum diisi')+'</td></tr>').join('');return '<div class="provider-product-group"><h4>Produk '+(i+1)+' — '+esc(g.nama_barang)+'</h4><table class="data-table provider-summary-table"><colgroup><col style="width:4%"><col style="width:14%"><col style="width:20%"><col style="width:16%"><col style="width:14%"><col style="width:15%"><col style="width:17%"></colgroup><thead><tr><th>No.</th><th>Nama Barang</th><th>Nama Penyedia</th><th>Harga E-Katalog</th><th>Lokasi</th><th>Kesesuaian</th><th>Prioritas</th></tr></thead><tbody>'+rows+'</tbody></table></div>'}).join('');
  const priceCalculations=goods.map((g,i)=>{
    const refs=validVendors.filter(v=>vendorProductIndex(v)===i);
+   // Samakan rumus HPS PDF dengan formulir. Referensi yang spesifikasinya
+   // tidak sesuai atau hasil pemeriksaan PPBJ "Tidak Sesuai" dikeluarkan.
+   // Status "Belum Diperiksa" tetap mengikuti kriteria kalkulasi yang disepakati.
+   const calculation=calculateItemHps(g,refs,i);
    const vals=refs.map(v=>Number(v.reference_detail?.harga_satuan||0)).filter(n=>n>0);
-   const valid=vals.filter(n=>n>0);
-   const unitHps=valid.length?Math.round(valid.reduce((a,b)=>a+b,0)/valid.length):Number(g.harga_satuan||0);
+   const unitHps=calculation.unitPrice;
    const quantity=Number(g.volume||0);
    return {refs,vals,unitHps,quantity,lineTotal:unitHps*quantity};
  });
