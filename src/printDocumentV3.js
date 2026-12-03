@@ -172,6 +172,14 @@ export async function buildProcurementHtml(db, id) {
   // Referensi hanya boleh terhubung ke indeks barang yang benar-benar ada. Jangan memindahkan indeks rusak ke barang terakhir.
   const vendorProductIndex=v=>{const raw=v.reference_detail?.product_index;return Number.isInteger(raw)&&raw>=0&&raw<goods.length?raw:-1;};
   const validVendors=vendors.filter(v=>vendorProductIndex(v)>=0);
+  // Draft boleh dihitung ulang saat PDF dibuat agar angka pada tabel utama,
+  // lembar perbandingan, dan total HPS konsisten. Dokumen non-draft tetap
+  // memakai nilai tersimpan tanpa perubahan.
+  if(d.status==='draft'){
+    goods.forEach((good,index)=>{
+      good.harga_satuan=calculateItemHps(good,validVendors,index).unitPrice;
+    });
+  }
   for (const file of files) {
     if (file.storage_path) {
       const signed = await db.storage.from('dokumen-pendukung').createSignedUrl(file.storage_path, 300);
