@@ -1017,6 +1017,11 @@ export async function buildReviewHtml(db,id){
   .premium-price-rationale-meta{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1.5mm;margin-top:1.5mm;padding-top:1.3mm;border-top:.2mm solid #e1e7ed}
   .premium-price-rationale-meta span{font-size:6.3pt;line-height:1.25;color:#6e7d8d}
   .premium-price-rationale-meta strong{display:block;color:#263f58;font-size:6.7pt;margin-top:.5mm}
+  @media screen{
+    .page.premium-work-page{height:auto!important;min-height:276mm!important;max-height:none!important;overflow:visible!important}
+    .premium-price-rationale{margin:2mm 0 0;padding:2mm 2.5mm}
+    .premium-price-rationale-meta{gap:2mm}
+  }
 
 }
 `+
