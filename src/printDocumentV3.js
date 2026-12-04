@@ -628,7 +628,10 @@ export async function buildReviewHtml(db,id){
   const category=(title)=>'<tr class="section-row"><th colspan="4">'+title+'</th></tr>';
   const checks=Array.isArray(r.hasil_reviu)?(r.hasil_reviu[0]||{}):{};
   const efficiencySettings=mergeEfficiencySettings(checks.analisis_efisiensi);
-  const selectedNarratives=(checks.items||[]).filter(x=>x.catatan&&String(x.catatan).trim()).map(x=>'<div class="selected-review-note"><b>'+esc(x.judul)+' — Hasil Pemeriksaan</b><p>'+esc(x.catatan).replaceAll('\n','<br>')+'</p></div>').join('');
+  
+  const selectedNarrativeTemplates=(checks.narratives||[]).filter(x=>x&&String(x.text||'').trim()).map(x=>'<article class="selected-review-note"><small>'+esc(x.category||'Hasil Reviu')+'</small><b>'+esc(x.title||'Catatan pemeriksaan')+'</b><p>'+esc(x.text).replaceAll(String.fromCharCode(10),'<br>')+'</p></article>').join('');
+  const selectedNarrativeSection=selectedNarrativeTemplates?'<section class="selected-review-narratives"><div class="summary-section-label">NARASI CHECKLIST HASIL REVIU</div><div class="selected-review-notes">'+selectedNarrativeTemplates+'</div></section>':'';
+const selectedNarratives=(checks.items||[]).filter(x=>x.catatan&&String(x.catatan).trim()).map(x=>'<div class="selected-review-note"><b>'+esc(x.judul)+' — Hasil Pemeriksaan</b><p>'+esc(x.catatan).replaceAll('\n','<br>')+'</p></div>').join('');
   const reviewRow=(no,title,question,response)=>'<tr><td class="center">'+esc(no)+'</td><td>'+title+'</td><td>'+question+'</td><td>'+response+'</td></tr>';
   const contract=d.bentuk_kontrak||'Surat Pesanan';
   const method=d.metode_pengadaan||'E-purchasing';
@@ -1235,7 +1238,7 @@ export async function buildReviewHtml(db,id){
 @media print{.automatic-efficiency-page{break-after:page!important;page-break-after:always!important}.eff-table thead{display:table-header-group!important}.eff-table tr,.eff-recommend,.eff-logic-grid article{break-inside:avoid!important;page-break-inside:avoid!important}}
 @media screen{.automatic-efficiency-page{width:210mm!important;min-height:297mm!important;margin:10mm auto!important;padding:15mm 15mm 18mm 20mm!important;box-sizing:border-box!important;box-shadow:0 2px 12px #0002!important}}
 `+'</style></head><body>'+
-  '<section class="page"><h1 class="doc-title">BERITA ACARA REVIU DOKUMEN PERSIAPAN PENGADAAN E-PURCHASING</h1><table class="meta">'+meta+'</table><table class="data-table"><colgroup><col style="width:6%"><col style="width:23%"><col style="width:43%"><col style="width:28%"></colgroup><thead><tr><th>No.</th><th>Tinjauan</th><th>Hasil rekomendasi Pejabat Pengadaan</th><th>Tanggapan</th></tr></thead><tbody>'+rows+'</tbody></table><h3>Rekomendasi Hasil Reviu</h3><p>'+esc(recommendation)+'</p><h3>Catatan</h3><p>'+esc(notes)+'</p></section>'+automaticAnalysisHtml+automaticEfficiencyHtml+productWorkPages+fourPartReviewHtml+reviewAttachmentsHtml+'</body></html>';
+  '<section class="page"><h1 class="doc-title">BERITA ACARA REVIU DOKUMEN PERSIAPAN PENGADAAN E-PURCHASING</h1><table class="meta">'+meta+'</table><table class="data-table"><colgroup><col style="width:6%"><col style="width:23%"><col style="width:43%"><col style="width:28%"></colgroup><thead><tr><th>No.</th><th>Tinjauan</th><th>Hasil rekomendasi Pejabat Pengadaan</th><th>Tanggapan</th></tr></thead><tbody>'+rows+'</tbody></table><h3>Rekomendasi Hasil Reviu</h3><p>'+esc(recommendation)+'</p><h3>Catatan</h3><p>'+esc(notes)+'</p>'+selectedNarrativeSection+'</section>'+automaticAnalysisHtml+automaticEfficiencyHtml+productWorkPages+fourPartReviewHtml+reviewAttachmentsHtml+'</body></html>';
   return html;
 }
 export async function openReviewPrint(db,id,preopenedWindow=null){
