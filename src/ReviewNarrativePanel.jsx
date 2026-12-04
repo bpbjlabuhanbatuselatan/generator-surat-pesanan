@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {ChevronDown, ChevronRight, CheckSquare, FileText} from 'lucide-react';
+import {ChevronDown, ChevronRight, FileText} from 'lucide-react';
 
 const groups = [
  {id:'kebutuhan',title:'Kebutuhan dan dokumen persiapan',items:[
