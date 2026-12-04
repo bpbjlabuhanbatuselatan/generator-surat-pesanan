@@ -895,3 +895,28 @@ footer{font-family:inherit!important;font-size:10px!important;color:#9aa8b8!impo
  .efficiency-panel-head h3{font-size:19px}
  .efficiency-panel-head p{font-size:12px}
 }
+
+/* BA Reviu narrative checklist */
+.review-narrative-panel{margin:18px 0;padding:20px;border:1px solid #d8e1ed;border-radius:16px;background:linear-gradient(135deg,#f5f8fc,#edf3fa);color:#23364d}
+.review-narrative-head{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.review-narrative-icon{width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:#17365d;color:#fff;flex:none}
+.review-narrative-head>div:nth-child(2){min-width:0;flex:1}
+.review-narrative-head b{display:block;font-size:15px;color:#17365d}
+.review-narrative-head p{margin:4px 0 0;color:#64748b;font-size:12px;line-height:1.5}
+.review-narrative-count{white-space:nowrap;border-radius:999px;padding:6px 10px;background:#e4edf7;color:#244d75;font-size:11px;font-weight:700}
+.review-narrative-group{margin-top:9px;border:1px solid #dbe4ef;border-radius:11px;background:#fff;overflow:hidden}
+.review-narrative-toggle{display:flex;width:100%;align-items:center;gap:10px;padding:13px 14px;border:0;background:#fff;text-align:left;color:#24415f;cursor:pointer}
+.review-narrative-toggle>span{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.review-narrative-toggle b{font-size:13px}
+.review-narrative-toggle small{font-size:11px;color:#8291a3}
+.review-narrative-options{display:grid;gap:8px;padding:0 12px 12px}
+.review-narrative-option{padding:11px;border:1px solid #e4eaf1;border-radius:9px;background:#fbfcfe}
+.review-narrative-option.selected{border-color:#9eb7d2;background:#f4f8fc}
+.review-narrative-option label{display:flex;align-items:flex-start;gap:9px;cursor:pointer}
+.review-narrative-option input{margin:3px 0 0;accent-color:#1e5688;flex:none}
+.review-narrative-option label span{display:grid;gap:4px;min-width:0}
+.review-narrative-option label b{font-size:12px;color:#30465f}
+.review-narrative-option label small{font-size:11px;line-height:1.5;color:#64748b}
+.review-narrative-option textarea{width:100%;margin-top:10px;padding:10px;border:1px solid #cbd7e4;border-radius:8px;background:#fff;color:#334155;font:12px/1.55 inherit;resize:vertical}
+.review-narrative-clear{margin-top:12px;border:0;background:transparent;color:#9b3b3b;font-size:12px;font-weight:700;cursor:pointer}
+@media(max-width:640px){.review-narrative-panel{padding:13px;margin:14px 0}.review-narrative-head{align-items:flex-start;flex-wrap:wrap}.review-narrative-count{margin-left:52px}}
