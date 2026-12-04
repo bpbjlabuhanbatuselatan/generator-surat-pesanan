@@ -632,6 +632,14 @@ export async function buildReviewHtml(db,id){
   const reviewRow=(no,title,question,response)=>'<tr><td class="center">'+esc(no)+'</td><td>'+title+'</td><td>'+question+'</td><td>'+response+'</td></tr>';
   const contract=d.bentuk_kontrak||'Surat Pesanan';
   const method=d.metode_pengadaan||'E-purchasing';
+  const methodKey=String(method).trim().toLowerCase();
+  const legalBasis=({
+    'e-purchasing':'Peraturan Presiden Nomor 16 Tahun 2018 sebagaimana diubah terakhir dengan Peraturan Presiden Nomor 46 Tahun 2025, Pasal 38 ayat (1) huruf a dan ayat (2); serta Peraturan LKPP Nomor 2 Tahun 2026 tentang Katalog Elektronik dalam Pengadaan Barang/Jasa Pemerintah.',
+    'pengadaan langsung':'Peraturan Presiden Nomor 16 Tahun 2018 sebagaimana diubah terakhir dengan Peraturan Presiden Nomor 46 Tahun 2025, Pasal 38 ayat (1) huruf b dan ayat (3). Batas nilai dan ketentuan pelaksanaannya harus diperiksa sesuai jenis pengadaan.',
+    'penunjukan langsung':'Peraturan Presiden Nomor 16 Tahun 2018 sebagaimana diubah terakhir dengan Peraturan Presiden Nomor 46 Tahun 2025, Pasal 38 ayat (1) huruf c serta ayat (4) dan ayat (5). Metode ini hanya digunakan apabila keadaan tertentu yang dipersyaratkan benar-benar terpenuhi.',
+    'tender cepat':'Peraturan Presiden Nomor 16 Tahun 2018 sebagaimana diubah terakhir dengan Peraturan Presiden Nomor 46 Tahun 2025, Pasal 38 ayat (1) huruf d dan ayat (6).',
+    'tender':'Peraturan Presiden Nomor 16 Tahun 2018 sebagaimana diubah terakhir dengan Peraturan Presiden Nomor 46 Tahun 2025, Pasal 38 ayat (1) huruf e dan ayat (7).'
+  })[methodKey]||('Metode yang tercatat: '+method+'. Dasar hukum spesifik belum dapat dipetakan otomatis dari label ini; pastikan nama metode dan ketentuan yang digunakan diverifikasi sebelum dokumen ditetapkan.');
   const rows=[
     category('SPESIFIKASI TEKNIS'),
     category('REVIU UMUM SPESIFIKASI TEKNIS'),
@@ -655,7 +663,8 @@ export async function buildReviewHtml(db,id){
     category('RANCANGAN KONTRAK'),
     reviewRow('15','Bentuk kontrak','Mohon klarifikasi bentuk kontrak paket ini.',''+esc(contract)),
     category('PERSIAPAN PEMILIHAN OLEH PEJABAT PENGADAAN'),
-    reviewRow('16','Penetapan metode pemilihan penyedia','Ditetapkan oleh Pejabat Pengadaan dengan diketahui PPK.',''+esc(method))
+    reviewRow('16','Penetapan metode pemilihan penyedia','Ditetapkan oleh Pejabat Pengadaan dengan diketahui PPK.',''+esc(method)),
+    reviewRow('17','Dasar hukum sesuai metode pengadaan','Dasar hukum dicantumkan sesuai metode yang dipilih.',''+esc(legalBasis))
   ].join('');
   
   const checkText=(v,fallback)=>v&&String(v).trim()?esc(v):(fallback||'-');
