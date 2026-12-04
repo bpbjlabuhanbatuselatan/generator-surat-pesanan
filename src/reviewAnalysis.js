@@ -4,11 +4,11 @@ const amount = value => {
   if (typeof value === 'number') return Number.isFinite(value) && value > 0 ? value : 0;
   const raw = String(value ?? '').trim();
   if (!raw) return 0;
-  const parsed = Number(raw.replace(/[^\\d,-]/g, '').replace(/\\./g, '').replace(',', '.'));
+  const parsed = Number(raw.replace(/[^\d,-]/g, '').replace(/\./g, '').replace(',', '.'));
   return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
 };
 const text = value => String(value ?? '').trim();
-const status = value => text(value).toLowerCase().replace(/\\s+/g, '_');
+const status = value => text(value).toLowerCase().replace(/\s+/g, '_');
 
 /**
  * Builds a traceable, non-conclusive price-review summary for one product.
