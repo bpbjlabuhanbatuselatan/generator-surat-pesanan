@@ -1,5 +1,6 @@
 import { analyzeProviderEfficiency, mergeEfficiencySettings } from './efficiencyAnalysis.js';
 import { calculateItemHps } from './priceCalculation.js';
+import { buildPriceReviewSummary } from './reviewAnalysis.js';
 // Native browser print pipeline: preserve the original HTML/CSS layout and let
 // the browser's print compositor paginate it. No canvas slicing, PDF re-encoding,
 // Drive upload, or intermediate PDF files are involved.
@@ -631,6 +632,14 @@ export async function buildReviewHtml(db,id){
   const reviewRow=(no,title,question,response)=>'<tr><td class="center">'+esc(no)+'</td><td>'+title+'</td><td>'+question+'</td><td>'+response+'</td></tr>';
   const contract=d.bentuk_kontrak||'Surat Pesanan';
   const method=d.metode_pengadaan||'E-purchasing';
+  const methodKey=String(method).trim().toLowerCase();
+  const legalBasis=({
+    'e-purchasing':'Peraturan Presiden Nomor 16 Tahun 2018 sebagaimana diubah terakhir dengan Peraturan Presiden Nomor 46 Tahun 2025, Pasal 38 ayat (1) huruf a dan ayat (2); serta Peraturan LKPP Nomor 2 Tahun 2026 tentang Katalog Elektronik dalam Pengadaan Barang/Jasa Pemerintah.',
+    'pengadaan langsung':'Peraturan Presiden Nomor 16 Tahun 2018 sebagaimana diubah terakhir dengan Peraturan Presiden Nomor 46 Tahun 2025, Pasal 38 ayat (1) huruf b dan ayat (3). Batas nilai dan ketentuan pelaksanaannya harus diperiksa sesuai jenis pengadaan.',
+    'penunjukan langsung':'Peraturan Presiden Nomor 16 Tahun 2018 sebagaimana diubah terakhir dengan Peraturan Presiden Nomor 46 Tahun 2025, Pasal 38 ayat (1) huruf c serta ayat (4) dan ayat (5). Metode ini hanya digunakan apabila keadaan tertentu yang dipersyaratkan benar-benar terpenuhi.',
+    'tender cepat':'Peraturan Presiden Nomor 16 Tahun 2018 sebagaimana diubah terakhir dengan Peraturan Presiden Nomor 46 Tahun 2025, Pasal 38 ayat (1) huruf d dan ayat (6).',
+    'tender':'Peraturan Presiden Nomor 16 Tahun 2018 sebagaimana diubah terakhir dengan Peraturan Presiden Nomor 46 Tahun 2025, Pasal 38 ayat (1) huruf e dan ayat (7).'
+  })[methodKey]||('Metode yang tercatat: '+method+'. Dasar hukum spesifik belum dapat dipetakan otomatis dari label ini; pastikan nama metode dan ketentuan yang digunakan diverifikasi sebelum dokumen ditetapkan.');
   const rows=[
     category('SPESIFIKASI TEKNIS'),
     category('REVIU UMUM SPESIFIKASI TEKNIS'),
@@ -654,7 +663,8 @@ export async function buildReviewHtml(db,id){
     category('RANCANGAN KONTRAK'),
     reviewRow('15','Bentuk kontrak','Mohon klarifikasi bentuk kontrak paket ini.',''+esc(contract)),
     category('PERSIAPAN PEMILIHAN OLEH PEJABAT PENGADAAN'),
-    reviewRow('16','Penetapan metode pemilihan penyedia','Ditetapkan oleh Pejabat Pengadaan dengan diketahui PPK.',''+esc(method))
+    reviewRow('16','Penetapan metode pemilihan penyedia','Ditetapkan oleh Pejabat Pengadaan dengan diketahui PPK.',''+esc(method)),
+    reviewRow('17','Dasar hukum sesuai metode pengadaan','Dasar hukum dicantumkan sesuai metode yang dipilih.',''+esc(legalBasis))
   ].join('');
   
   const checkText=(v,fallback)=>v&&String(v).trim()?esc(v):(fallback||'-');
@@ -668,9 +678,10 @@ export async function buildReviewHtml(db,id){
       const providerStatus=({sesuai:'Sesuai',tidak_sesuai:'Tidak Sesuai',perlu_klarifikasi:'Perlu Klarifikasi'})[x.hasil_kategori_penyedia]||'Belum diperiksa';
       return '<article class="premium-provider"><header><span>0'+(j+1)+'</span><b>'+esc(v.nama_penyedia||'Nama penyedia belum diisi')+'</b><strong>'+rp(x.harga_satuan)+'</strong></header><div class="premium-provider-grid"><div><small>Produk pembanding</small><i>:</i><b>'+esc(goods[i]?.nama_barang||'—')+'</b></div><div><small>Lokasi</small><i>:</i><b>'+esc(x.lokasi||v.alamat||'—')+'</b></div><div><small>Kesesuaian spesifikasi</small><i>:</i><b>'+esc(x.kesesuaian||'Belum diisi')+'</b></div><div><small>Jenis / prioritas</small><i>:</i><b>'+esc(kind)+' · '+esc(x.prioritas||'—')+'</b></div><div><small>Kategori katalog INAPROC</small><i>:</i><b>'+esc(x.kategori_katalog_penyedia||'Belum dicantumkan')+'</b></div><div><small>Hasil pemeriksaan PPBJ</small><i>:</i><b>'+esc(providerStatus)+'</b></div></div><div class="premium-provider-note"><small>Catatan pemeriksaan kategori</small><p>'+esc(x.catatan_kategori_penyedia||'Belum diisi')+'</p></div>'+(kind==='TKDN'?'<div class="premium-provider-tkdn">TKDN / BMP: '+esc(x.nilai_tkdn||'—')+'% / '+esc(x.nilai_bmp||'—')+'%</div>':'')+(v.reference_photo_url?'<div class="premium-provider-photo"><img src="'+esc(v.reference_photo_url)+'" alt="Bukti produk katalog"></div>':'')+'<div class="premium-provider-link"><span>Tautan katalog</span>'+(x.link_produk?'<a href="'+esc(x.link_produk)+'">'+esc(x.link_produk)+'</a>':'—')+'</div></article>';
     }).join('');
-    const prices=refs.map(v=>Number(v.reference_detail?.harga_satuan||0)).filter(n=>n>0);
-    const hps=prices.length?Math.round(prices.reduce((sum,n)=>sum+n,0)/prices.length):Number(g.harga_satuan||0);
-    return '<section class="page work-page premium-work-page"><div class="premium-work-top"><div><div class="premium-eyebrow">DOKUMEN HASIL PEMERIKSAAN · E-PURCHASING</div><h2>KERTAS KERJA REVIU PRODUK</h2></div><div class="premium-product-index">PRODUK '+String(i+1).padStart(2,'0')+'</div></div><div class="premium-product-name">'+esc(g.nama_barang||'Nama produk belum diisi')+'</div><div class="premium-package-line"><span>'+esc(d.nama_paket||'—')+'</span><span>'+esc(d.nama_opd_snapshot||'—')+'</span></div><div class="premium-product-layout"><div class="premium-product-data"><div class="premium-section-title">IDENTITAS & HASIL PEMERIKSAAN</div><div class="premium-facts"><div><small>Kategori kebutuhan</small><i>:</i><b>'+esc(g.kategori_kebutuhan||'—')+'</b></div><div><small>Kategori katalog</small><i>:</i><b>'+esc(g.kategori_katalog||'—')+'</b></div><div><small>Hasil pemeriksaan PPBJ</small><i>:</i><b>'+esc(categoryLabel)+'</b></div><div><small>Volume</small><i>:</i><b>'+esc(g.volume)+' '+esc(g.satuan)+'</b></div><div><small>Spesifikasi</small><i>:</i><b>'+esc(g.spesifikasi||'—')+'</b></div><div><small>Pagu DPA/RKA</small><i>:</i><b>'+rp(g.pagu_dpa_rka)+'</b></div><div><small>HPS satuan</small><i>:</i><b>'+rp(g.harga_satuan)+'</b></div></div></div><div class="premium-product-image">'+(g.foto_signed_url?'<img src="'+esc(g.foto_signed_url)+'" alt="'+esc(g.nama_barang)+'">':'<div class="premium-no-photo">FOTO PRODUK<br>TIDAK TERSEDIA</div>')+'</div></div><div class="premium-product-note"><strong>CATATAN / INDIKASI PEMERIKSAAN</strong><p>'+esc(g.catatan_kategori||'Belum ada catatan pemeriksaan untuk produk ini.')+'</p></div><div class="premium-section-title premium-reference-heading">REFERENSI PENYEDIA & KEWAJARAN HARGA <span>'+refs.length+' PENYEDIA</span></div><div class="premium-provider-grid-wrap'+(refs.length===3?' provider-count-3':'')+'">'+(providerCards||'<div class="empty-reference">Belum ada referensi penyedia untuk produk ini.</div>')+'</div><div class="premium-price-summary"><div><small>RATA-RATA REFERENSI</small><b>'+rp(hps)+'</b></div><div><small>HPS SATUAN PRODUK</small><b>'+rp(hps)+'</b></div><div><small>JUMLAH REFERENSI</small><b>'+refs.length+' Penyedia</b></div></div><div class="premium-work-foot">Pemeriksaan berdasarkan spesifikasi, kewajaran harga, prioritas PDN/TKDN, dan bukti katalog yang tersedia. Penetapan akhir dilakukan oleh Pejabat Pengadaan.</div></section>';
+    const priceReview=buildPriceReviewSummary(g,refs,i);
+    const hps=priceReview.unitPrice;
+    const priceReviewHtml='<div class="premium-price-rationale"><b>ALASAN DAN DASAR PEMBANDING HARGA</b><p>'+esc(priceReview.rationale)+'</p><div class="premium-price-rationale-meta"><span>Referensi dapat dibandingkan: <strong>'+priceReview.eligibleCount+' dari '+priceReview.totalCount+'</strong></span><span>Rentang pembanding: <strong>'+(priceReview.minPrice===null?'Belum tersedia':rp(priceReview.minPrice)+' – '+rp(priceReview.maxPrice))+'</strong></span><span>Metode hitung HPS: <strong>'+(priceReview.calculationMethod==='rata-rata_referensi_sesuai'?'Rata-rata referensi yang sesuai':'Harga input produk (fallback)')+'</strong></span></div></div>';
+    return '<section class="page work-page premium-work-page"><div class="premium-work-top"><div><div class="premium-eyebrow">DOKUMEN HASIL PEMERIKSAAN · E-PURCHASING</div><h2>KERTAS KERJA REVIU PRODUK</h2></div><div class="premium-product-index">PRODUK '+String(i+1).padStart(2,'0')+'</div></div><div class="premium-product-name">'+esc(g.nama_barang||'Nama produk belum diisi')+'</div><div class="premium-package-line"><span>'+esc(d.nama_paket||'—')+'</span><span>'+esc(d.nama_opd_snapshot||'—')+'</span></div><div class="premium-product-layout"><div class="premium-product-data"><div class="premium-section-title">IDENTITAS & HASIL PEMERIKSAAN</div><div class="premium-facts"><div><small>Kategori kebutuhan</small><i>:</i><b>'+esc(g.kategori_kebutuhan||'—')+'</b></div><div><small>Kategori katalog</small><i>:</i><b>'+esc(g.kategori_katalog||'—')+'</b></div><div><small>Hasil pemeriksaan PPBJ</small><i>:</i><b>'+esc(categoryLabel)+'</b></div><div><small>Volume</small><i>:</i><b>'+esc(g.volume)+' '+esc(g.satuan)+'</b></div><div><small>Spesifikasi</small><i>:</i><b>'+esc(g.spesifikasi||'—')+'</b></div><div><small>Pagu DPA/RKA</small><i>:</i><b>'+rp(g.pagu_dpa_rka)+'</b></div><div><small>HPS satuan</small><i>:</i><b>'+rp(g.harga_satuan)+'</b></div></div></div><div class="premium-product-image">'+(g.foto_signed_url?'<img src="'+esc(g.foto_signed_url)+'" alt="'+esc(g.nama_barang)+'">':'<div class="premium-no-photo">FOTO PRODUK<br>TIDAK TERSEDIA</div>')+'</div></div><div class="premium-product-note"><strong>CATATAN / INDIKASI PEMERIKSAAN</strong><p>'+esc(g.catatan_kategori||'Belum ada catatan pemeriksaan untuk produk ini.')+'</p></div><div class="premium-section-title premium-reference-heading">REFERENSI PENYEDIA & KEWAJARAN HARGA <span>'+refs.length+' PENYEDIA</span></div><div class="premium-provider-grid-wrap'+(refs.length===3?' provider-count-3':'')+'">'+(providerCards||'<div class="empty-reference">Belum ada referensi penyedia untuk produk ini.</div>')+'</div><div class="premium-price-summary"><div><small>RATA-RATA REFERENSI</small><b>'+rp(hps)+'</b></div><div><small>HPS SATUAN PRODUK</small><b>'+rp(hps)+'</b></div><div><small>JUMLAH REFERENSI</small><b>'+refs.length+' Penyedia</b></div></div>'+priceReviewHtml+'<div class="premium-work-foot">Pemeriksaan berdasarkan spesifikasi, kewajaran harga, prioritas PDN/TKDN, dan bukti katalog yang tersedia. Penetapan akhir dilakukan oleh Pejabat Pengadaan.</div></section>';
   }).join('');
 
   // Analisis otomatis penyedia: seluruh angka diturunkan dari detail barang dan referensi yang tersimpan.
@@ -1000,6 +1011,18 @@ export async function buildReviewHtml(db,id){
   .premium-price-summary small{font-size:6.5pt!important;line-height:1.25!important;color:#74818c!important}
   .premium-price-summary b{font-size:9.5pt!important;line-height:1.2!important;color:#2b4863!important;margin-top:.8mm!important}
   .premium-work-foot{font-size:6.5pt!important;line-height:1.3!important;color:#71808d!important;padding:1.8mm 2.5mm!important;margin:2mm 0 0!important;border:.2mm solid #e2e7eb!important;border-radius:1mm!important;background:#fafbfc!important}
+  .premium-price-rationale{margin:2.5mm 0 0;padding:2.5mm 3mm;border:.25mm solid #d9e2ec;border-left:1mm solid #c4a15b;border-radius:1.5mm;background:#f8fafc;break-inside:avoid;page-break-inside:avoid}
+  .premium-price-rationale>b{display:block;font:800 7pt Arial,sans-serif;letter-spacing:.35px;color:#344e67;margin:0 0 1.2mm}
+  .premium-price-rationale>p{font-size:7.2pt;line-height:1.35;color:#34465a;margin:0;overflow-wrap:anywhere}
+  .premium-price-rationale-meta{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1.5mm;margin-top:1.5mm;padding-top:1.3mm;border-top:.2mm solid #e1e7ed}
+  .premium-price-rationale-meta span{font-size:6.3pt;line-height:1.25;color:#6e7d8d}
+  .premium-price-rationale-meta strong{display:block;color:#263f58;font-size:6.7pt;margin-top:.5mm}
+  @media screen{
+    .page.premium-work-page{height:auto!important;min-height:276mm!important;max-height:none!important;overflow:visible!important}
+    .premium-price-rationale{margin:2mm 0 0;padding:2mm 2.5mm}
+    .premium-price-rationale-meta{gap:2mm}
+  }
+
 }
 `+
 `/* Executive review summary: compact A4 overview */
