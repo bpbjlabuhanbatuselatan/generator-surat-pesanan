@@ -11,8 +11,14 @@ async function renderDocumentPdf(win, sourceHtml) {
   }
 
   const doc = win.document;
+  // Fit each product review worksheet slightly inside the printable A4 area.
+  // Scope this adjustment only to the review worksheet so Surat Pesanan and
+  // other document layouts retain their existing print scale.
+  const printHtml = sourceHtml.includes('premium-work-page')
+    ? sourceHtml.replace('</head>', '<style>@media print{.premium-work-page{zoom:.96!important;}}</style></head>')
+    : sourceHtml;
   win.document.open();
-  win.document.write(sourceHtml);
+  win.document.write(printHtml);
   win.document.close();
 
   // document.write() replaces the initial about:blank document. On mobile
