@@ -920,3 +920,6 @@ footer{font-family:inherit!important;font-size:10px!important;color:#9aa8b8!impo
 .review-narrative-option textarea{width:100%;margin-top:10px;padding:10px;border:1px solid #cbd7e4;border-radius:8px;background:#fff;color:#334155;font:inherit;font-size:12px;line-height:1.55;resize:vertical}
 .review-narrative-clear{margin-top:12px;border:0;background:transparent;color:#9b3b3b;font-size:12px;font-weight:700;cursor:pointer}
 @media(max-width:640px){.review-narrative-panel{padding:13px;margin:14px 0}.review-narrative-head{align-items:flex-start;flex-wrap:wrap}.review-narrative-count{margin-left:52px}}
+
+/* Password reset and recovery */
+.login-link{border:0;background:transparent;color:#315b7e;font-size:11px;font-weight:700;padding:8px;cursor:pointer}.login-link:hover{text-decoration:underline}.success-message{border:1px solid #b9dfc7;background:#f0faf3;color:#23613b;border-radius:8px;padding:11px 12px;font-size:11px;line-height:1.5}
