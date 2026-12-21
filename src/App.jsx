@@ -142,8 +142,14 @@ function App(){
    return value;
   };
   const snapshot={version:1,savedAt:Date.now(),editId,form:clean(form),items:clean(items),activeItemIndex,providers:clean(providers),attachments:clean(attachments),officials:clean(officials),formTab,reviewNumber,reviewDate,selectedProductIndex,coordNumber,coordDate,coordPlace,coordStart,coordEnd,coordDescription,reviewNarratives,reviewItems,reviewRecommendation,reviewNotes,reviewChecks,reviewImages:clean(reviewImages),efficiencySettings:clean(efficiencySettings)};
-  const timer=window.setTimeout(()=>{try{localStorage.setItem(key,JSON.stringify(snapshot))}catch(e){console.warn('Cadangan formulir tidak dapat disimpan:',e);}},350);
-  return()=>window.clearTimeout(timer);
+  const persist=()=>{try{localStorage.setItem(key,JSON.stringify({...snapshot,savedAt:Date.now()}))}catch(e){console.warn('Cadangan formulir tidak dapat disimpan:',e)}};
+  const timer=window.setTimeout(persist,350);
+  const saveBeforeLeave=()=>persist();
+  const saveWhenHidden=()=>{if(document.visibilityState==='hidden')persist()};
+  window.addEventListener('pagehide',saveBeforeLeave);
+  window.addEventListener('beforeunload',saveBeforeLeave);
+  document.addEventListener('visibilitychange',saveWhenHidden);
+  return()=>{window.clearTimeout(timer);window.removeEventListener('pagehide',saveBeforeLeave);window.removeEventListener('beforeunload',saveBeforeLeave);document.removeEventListener('visibilitychange',saveWhenHidden)};
  },[session,draftRecoveryReady,editId,form,items,activeItemIndex,providers,attachments,officials,formTab,reviewNumber,reviewDate,selectedProductIndex,coordNumber,coordDate,coordPlace,coordStart,coordEnd,coordDescription,reviewNarratives,reviewItems,reviewRecommendation,reviewNotes,reviewChecks,reviewImages,efficiencySettings]);
  async function load(){const {data,error}=await db.from('surat').select('id,nama_paket,nama_opd_snapshot,nomor_surat,tanggal_surat,kode_rup,nilai_pagu,status,created_at').order('created_at',{ascending:false});if(error)Err(error.message);else Rows(data||[])}
  async function loadSettings(){const [o,p,h]=await Promise.all([db.from('opd').select('*').order('nama_opd'),db.from('pejabat').select('*').eq('aktif',true).order('nama'),db.from('surat_pejabat').select('nama_snapshot,nip_snapshot,jabatan_snapshot,peran,tanda_tangan_path_snapshot').order('nama_snapshot')]);if(o.error||p.error||h.error){Err('Gagal memuat pengaturan: '+(o.error?.message||p.error?.message||h.error?.message));return}OpdList(profile?.role==='admin'?(o.data||[]):(o.data||[]).filter(x=>x.id===profile?.opd_id));PejabatList(p.data||[]);const norm=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');const masterKeys=new Set((p.data||[]).map(x=>norm(x.nip)+'|'+norm((x.jabatan||'').split(/[—·:]/)[0])));const unique=new Map();for(const x of h.data||[]){const role=x.peran||'';const key=norm(x.nip_snapshot)+'|'+norm(role);if(!x.nama_snapshot||masterKeys.has(key)||unique.has(key))continue;unique.set(key,{id:'',nama:x.nama_snapshot.trim().replace(/\s+/g,' '),nip:x.nip_snapshot||'',jabatan:role+' — '+(role==='PPK'?'Pejabat Pembuat Komitmen':'Pejabat Pelaksana Teknis Kegiatan'),tanda_tangan_path:x.tanda_tangan_path_snapshot||null,historyOnly:true})}HistoryPejabat([...unique.values()])}
