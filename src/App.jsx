@@ -130,6 +130,18 @@ function App(){
  },[session,profileReady,profile]);
  useEffect(()=>{
   if(!session||!draftRecoveryReady)return;
+  const key='pbj-form-scroll-v1:'+session.user.id;
+  let restoreTimer=window.setTimeout(()=>{try{const y=Number(localStorage.getItem(key));if(Number.isFinite(y)&&y>0)window.scrollTo({top:y,behavior:'instant'})}catch{}},500);
+  let saveTimer=null;
+  const savePosition=()=>{if(saveTimer)window.clearTimeout(saveTimer);saveTimer=window.setTimeout(()=>{try{localStorage.setItem(key,String(window.scrollY||0))}catch{}},120)};
+  const saveNow=()=>{if(saveTimer)window.clearTimeout(saveTimer);try{localStorage.setItem(key,String(window.scrollY||0))}catch{}};
+  window.addEventListener('scroll',savePosition,{passive:true});
+  window.addEventListener('pagehide',saveNow);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveNow()});
+  return()=>{window.clearTimeout(restoreTimer);if(saveTimer)window.clearTimeout(saveTimer);window.removeEventListener('scroll',savePosition);window.removeEventListener('pagehide',saveNow)};
+ },[session,draftRecoveryReady]);
+ useEffect(()=>{
+  if(!session||!draftRecoveryReady)return;
   const key='pbj-form-recovery-v1:'+session.user.id;
   if(!editId){try{localStorage.removeItem(key)}catch{}return}
   const clean=value=>{
