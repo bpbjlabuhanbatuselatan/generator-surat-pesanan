@@ -1341,6 +1341,75 @@ export async function openAllDocumentsPrint(db,id,preopenedWindow=null){
 .combined-part-3 .premium-work-page .premium-provider-grid{display:grid!important;grid-template-columns:1fr!important;padding:1.5mm 2mm!important}
 .combined-part-3 .premium-work-page .premium-provider-grid>div{display:grid!important;grid-template-columns:25mm 2mm minmax(0,1fr)!important}
 .combined-part-3 .premium-work-page .premium-price-summary{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;margin-top:auto!important}
+
+/* In the combined PDF, the later two-column override used to push the third
+   provider card below the fixed-height worksheet, where overflow:hidden clipped it. */
+.combined-part-3 .premium-work-page .premium-provider-grid-wrap.provider-count-3{
+  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:1.4mm!important;align-items:stretch!important;width:100%!important
+}
+.combined-part-3 .premium-work-page .premium-provider-grid-wrap.provider-count-3 .premium-provider{
+  display:flex!important;flex-direction:column!important;grid-template-columns:none!important;grid-template-rows:none!important;
+  width:auto!important;min-width:0!important;height:100%!important;margin:0!important;overflow:hidden!important;
+  border:.25mm solid #d5dee8!important;border-radius:1.4mm!important;background:#fff!important;
+  break-inside:avoid!important;page-break-inside:avoid!important
+}
+.combined-part-3 .premium-work-page .premium-provider-grid-wrap.provider-count-3 .premium-provider>header{
+  display:grid!important;grid-template-columns:4mm minmax(0,1fr)!important;gap:1mm!important;align-items:start!important;
+  padding:1.2mm 1.3mm!important
+}
+.combined-part-3 .premium-work-page .premium-provider-grid-wrap.provider-count-3 .premium-provider>header span{font-size:5pt!important;padding:.7mm 0!important}
+.combined-part-3 .premium-work-page .premium-provider-grid-wrap.provider-count-3 .premium-provider>header b{
+  min-width:0!important;font-size:5.4pt!important;line-height:1.15!important;overflow-wrap:anywhere!important
+}
+.combined-part-3 .premium-work-page .premium-provider-grid-wrap.provider-count-3 .premium-provider>header strong{
+  grid-column:1/-1!important;justify-self:end!important;font-size:5.4pt!important;line-height:1.1!important;
+  padding:.7mm 1mm!important;margin-top:.4mm!important
+}
+.combined-part-3 .premium-work-page .premium-provider-grid-wrap.provider-count-3 .premium-provider-grid{
+  display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:0!important;padding:1mm 1.3mm!important;margin:0!important
+}
+.combined-part-3 .premium-work-page .premium-provider-grid-wrap.provider-count-3 .premium-provider-grid>div{
+  display:grid!important;grid-template-columns:15mm 1mm minmax(0,1fr)!important;gap:0!important;
+  align-items:start!important;min-width:0!important;padding:.7mm 0!important;border-bottom:.18mm solid #edf0f3!important
+}
+.combined-part-3 .premium-work-page .premium-provider-grid-wrap.provider-count-3 .premium-provider-grid small{
+  display:block!important;font-size:4.7pt!important;line-height:1.12!important;overflow-wrap:anywhere!important
+}
+.combined-part-3 .premium-work-page .premium-provider-grid-wrap.provider-count-3 .premium-provider-grid i{font-size:4.8pt!important;line-height:1.12!important}
+.combined-part-3 .premium-work-page .premium-provider-grid-wrap.provider-count-3 .premium-provider-grid b{
+  display:block!important;min-width:0!important;font-size:5.1pt!important;line-height:1.15!important;
+  overflow-wrap:anywhere!important;word-break:break-word!important
+}
+.combined-part-3 .premium-work-page .premium-provider-grid-wrap.provider-count-3 .premium-provider-note{
+  display:block!important;grid-column:auto!important;grid-row:auto!important;margin:0 1.3mm 1mm!important;
+  padding:.9mm 1mm!important;border-left:.65mm solid #c4a15b!important;background:#fbf9f3!important
+}
+.combined-part-3 .premium-work-page .premium-provider-grid-wrap.provider-count-3 .premium-provider-note small{
+  display:block!important;font-size:4.6pt!important;line-height:1.1!important
+}
+.combined-part-3 .premium-work-page .premium-provider-grid-wrap.provider-count-3 .premium-provider-note p{
+  font-size:4.8pt!important;line-height:1.15!important;margin:.5mm 0 0!important;overflow-wrap:anywhere!important
+}
+.combined-part-3 .premium-work-page .premium-provider-grid-wrap.provider-count-3 .premium-provider-tkdn{
+  font-size:4.8pt!important;line-height:1.15!important;padding:0 1.3mm 1mm!important
+}
+.combined-part-3 .premium-work-page .premium-provider-grid-wrap.provider-count-3 .premium-provider-photo{
+  display:flex!important;align-items:center!important;justify-content:center!important;min-height:0!important;
+  padding:.5mm 1.3mm 1mm!important;margin:0!important;border:0!important
+}
+.combined-part-3 .premium-work-page .premium-provider-grid-wrap.provider-count-3 .premium-provider-photo img{
+  display:block!important;width:auto!important;height:auto!important;max-width:100%!important;max-height:12mm!important;object-fit:contain!important
+}
+.combined-part-3 .premium-work-page .premium-provider-grid-wrap.provider-count-3 .premium-provider-link{
+  display:block!important;margin:0 1.3mm!important;padding:.8mm 0 1mm!important;font-size:4.6pt!important;
+  line-height:1.12!important;overflow-wrap:anywhere!important;word-break:break-word!important;border-top:.18mm solid #edf0f3!important
+}
+.combined-part-3 .premium-work-page .premium-provider-grid-wrap.provider-count-3 .premium-provider-link span,
+.combined-part-3 .premium-work-page .premium-provider-grid-wrap.provider-count-3 .premium-provider-link a{
+  display:block!important;font-size:4.6pt!important;line-height:1.12!important;overflow-wrap:anywhere!important;
+  word-break:break-all!important;white-space:normal!important
+}
 ` +
 'img{max-width:100%;}</style></head><body>'+bodyText+'</body></html>';
   await renderDocumentPdf(w,html);
